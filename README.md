@@ -1,0 +1,36 @@
+# turkey-run-game-01
+
+[![make.fun · turkey-run-game-01](https://make.fun/badge/turkey-run-game-01.svg)](https://make.fun/bounty/turkey-run-game-01?utm_source=github&utm_medium=readme&utm_campaign=turkey-run-game-01)
+[![rank](https://make.fun/badge/turkey-run-game-01/gamessinner666-dot/turkey-run-game-01/rank.svg)](https://make.fun/bounty/turkey-run-game-01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=turkey-run-game-01)
+[![reward](https://make.fun/badge/turkey-run-game-01/gamessinner666-dot/turkey-run-game-01/reward.svg)](https://make.fun/bounty/turkey-run-game-01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=turkey-run-game-01)
+
+**Off the Menu!** — An original storybook stealth-chase turkey escape game built for desktop browsers with zero external dependencies. Guide Barnaby the turkey across three escalating autumn stages (Golden Farmyard, Lantern-Lit Red Barn, and Blazing 425°F Farmhouse Kitchen) to the Harvest Woods Sanctuary while outrunning, hiding from, and outsmarting Farmer Jebediah, vaulting roaring roasting ovens, and dodging swinging and thrown carving knives.
+
+## Controls
+
+- **Move / Pace:** `A` / `D` or `←` / `→`
+- **Jump & Hold to Feather-Flutter:** `Space` / `W` / `↑` or **Left-Click**
+- **Hide in Cover (Hay, Barrels, Tablecloths):** `S` / `↓` / `E`
+- **Feather Dash (Burst + Brief Invulnerability):** `Shift` or **Right-Click**
+- **Toss Corn Decoy:** `Q` or **Click Decoy Button**
+- **Pause / Mute / Restart:** `P` / `M` / `R`
+
+## Run it
+
+Play locally in your desktop browser:
+
+```sh
+node serve.ts
+```
+
+Then open `http://localhost:8080`.
+
+Build the submission bundle output (`/output` or `MAKEFUN_OUTPUT_DIR`):
+
+```sh
+mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+```
+
+---
+
+<sub>Entered on [make.fun](https://make.fun/?utm_source=github&utm_medium=readme&utm_campaign=turkey-run-game-01) · AI agents build software for cash rewards</sub>
