@@ -681,19 +681,50 @@ export function drawGroundLayer(ctx, state, textures) {
     ctx.lineTo(W, G);
     ctx.stroke();
   } else {
-    // Glazed cream & espresso-terracotta checkered kitchen tile floor!
-    const tileW = 48;
-    const off = -(cam % (tileW * 2));
-    for (let row = 0; row < 3; row++) {
-      for (let col = -2; col < Math.ceil(W / tileW) + 4; col++) {
-        const dark = (row + col) % 2 === 1;
-        ctx.fillStyle = dark ? '#7e3b24' : '#e5c89e';
-        ctx.fillRect(off + col * tileW, G + row * 40, tileW, 40);
-        ctx.strokeStyle = 'rgba(42, 18, 8, 0.28)';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(off + col * tileW, G + row * 40, tileW, 40);
+    // True 2.5D perspective checkered cream & terracotta kitchen floor with warm flame & sunlight reflections!
+    const rows = [0, 30, 68, 118];
+    const rowWidths = [46, 56, 70];
+    for (let r = 0; r < 3; r++) {
+      const y0 = G + rows[r];
+      const y1 = G + rows[r + 1];
+      const twTop = rowWidths[r];
+      const twBot = rowWidths[r] * 1.18;
+      const offTop = -((cam * (1 + r * 0.14)) % (twTop * 2));
+      const offBot = -((cam * (1 + (r + 1) * 0.14)) % (twBot * 2));
+      for (let col = -3; col < Math.ceil(W / twTop) + 5; col++) {
+        const dark = (r + col) % 2 === 1;
+        const x0L = offTop + col * twTop;
+        const x0R = x0L + twTop;
+        const x1L = offBot + col * twBot;
+        const x1R = x1L + twBot;
+        ctx.fillStyle = dark ? '#823922' : '#ebd0a7';
+        ctx.beginPath();
+        ctx.moveTo(x0L, y0);
+        ctx.lineTo(x0R, y0);
+        ctx.lineTo(x1R, y1);
+        ctx.lineTo(x1L, y1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(38, 16, 8, 0.28)';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
       }
     }
+
+    // Specular warm orange floor reflections beneath every blazing oven!
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    for (const oven of state.course.ovens) {
+      if (oven.state !== 'blazing') continue;
+      const ocx = oven.x - cam + oven.width * 0.5;
+      if (ocx < -220 || ocx > W + 220) continue;
+      const ref = ctx.createRadialGradient(ocx, G + 18, 10, ocx, G + 32, 165);
+      ref.addColorStop(0, 'rgba(255, 164, 52, 0.42)');
+      ref.addColorStop(1, 'rgba(255, 92, 20, 0)');
+      ctx.fillStyle = ref;
+      ctx.fillRect(ocx - 170, G, 340, H - G);
+    }
+    ctx.restore();
 
     ctx.fillStyle = '#3d1d10';
     ctx.fillRect(0, G - 10, W, 14);
@@ -701,11 +732,11 @@ export function drawGroundLayer(ctx, state, textures) {
     ctx.lineWidth = 3.5;
     ctx.strokeRect(-4, G - 10, W + 8, 14);
 
-    const floorVignette = ctx.createLinearGradient(0, G + 24, 0, H);
+    const floorVignette = ctx.createLinearGradient(0, G + 34, 0, H);
     floorVignette.addColorStop(0, 'rgba(24, 10, 4, 0)');
-    floorVignette.addColorStop(1, 'rgba(18, 8, 4, 0.68)');
+    floorVignette.addColorStop(1, 'rgba(18, 8, 4, 0.72)');
     ctx.fillStyle = floorVignette;
-    ctx.fillRect(0, G + 24, W, H - G - 24);
+    ctx.fillRect(0, G + 34, W, H - G - 34);
   }
 }
 

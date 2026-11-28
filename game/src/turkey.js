@@ -45,7 +45,7 @@ export function findOverlappingCover(turkey, covers) {
 
 export function updateTurkey(state, input, audio, dt, spawnFeatherBurst, spawnCallout) {
   const t = state.turkey;
-  const stageSpeed = state.currentStage.speedMultiplier;
+  const stageSpeed = state.currentStage.speedMultiplier * (state.modeSpeedMult || 1);
 
   t.dashCooldown = Math.max(0, t.dashCooldown - dt);
   t.invulnTimer = Math.max(0, t.invulnTimer - dt);

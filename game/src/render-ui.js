@@ -1,8 +1,8 @@
 // Sleek dark-walnut & burnished-gold HUD, open-air sunset Title Crest, Pause Overlay, and S-Rank End Screens.
 
-import { ACHIEVEMENT_DEFS, GAME_CONFIG, PALETTE } from './config.js';
+import { ACHIEVEMENT_DEFS, GAME_CONFIG, PALETTE, TURKEY_HATS } from './config.js';
 import { getFarmerHudBadge } from './farmer.js';
-import { drawFarmerCharacter, drawTurkeyCharacter } from './render-actors.js';
+import { drawBarnHound, drawFarmerCharacter, drawTurkeyCharacter } from './render-actors.js';
 
 function drawWalnutPanel(ctx, x, y, w, h, fill = PALETTE.hudPanel, border = PALETTE.hudGold, radius = 14) {
   ctx.save();
@@ -196,8 +196,17 @@ export function drawGameplayHud(ctx, state, input, audio) {
   ctx.fillText('3. PANTRY', barX + 292, barY + 27);
   ctx.fillText('4. KITCHEN → DOOR', barX + 412, barY + 27);
 
-  // Pin
+  // Pin + mini Farmer & Hound threat pips on the progress track (live Chase Radar!)
   const pinX = barX + 6 + (barW - 12) * progress;
+  const farmerLagPx = Math.min(44, Math.max(14, ((state.turkey.x - state.farmer.x) / 600) * 44));
+  ctx.fillStyle = '#e03a22';
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(Math.max(barX + 8, pinX - farmerLagPx), barY + barH * 0.5, 5.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
   ctx.fillStyle = '#fff5d6';
   ctx.strokeStyle = PALETTE.ink;
   ctx.lineWidth = 2.8;
@@ -304,40 +313,49 @@ export function drawTitleScreen(ctx, state, input, audio) {
     aiState: 'chase',
     runCycle: state.time * 9,
   };
-  drawFarmerCharacter(ctx, demoFarmer, 0, 0, state.time, 1.5, { x: 225, y: G - 6 });
-  drawTurkeyCharacter(ctx, demoTurkey, 0, state.time, 1.62, {
-    x: 1030,
-    y: G - 36 - Math.abs(Math.sin(state.time * 3.2)) * 26,
+  drawFarmerCharacter(ctx, demoFarmer, 0, 0, state.time, 1.48, { x: 205, y: G - 6 });
+  drawBarnHound(ctx, { ...state.hound, aiState: 'chase', runCycle: state.time * 10, barkTimer: 0 }, 0, state.time, 1.32, {
+    x: 345,
+    y: G - 4,
   });
+  drawTurkeyCharacter(
+    ctx,
+    demoTurkey,
+    0,
+    state.time,
+    1.62,
+    { x: 1030, y: G - 36 - Math.abs(Math.sin(state.time * 3.2)) * 26 },
+    state.hatIndex || 0,
+  );
 
   // Sculpted open-air wood-and-gold Title Crest floating cleanly in the sunset sky!
-  drawWalnutPanel(ctx, W * 0.5 - 385, 42, 770, 296, 'rgba(43, 21, 11, 0.92)', '#f2c152', 24);
+  drawWalnutPanel(ctx, W * 0.5 - 405, 36, 810, 304, 'rgba(43, 21, 11, 0.92)', '#f2c152', 24);
 
   // Top crimson ribbon
   ctx.fillStyle = '#c4321e';
   ctx.strokeStyle = '#ffe082';
   ctx.lineWidth = 2.8;
   ctx.beginPath();
-  ctx.roundRect(W * 0.5 - 196, 22, 392, 38, 19);
+  ctx.roundRect(W * 0.5 - 216, 16, 432, 38, 19);
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = '#fff6de';
-  ctx.font = '900 16px "Trebuchet MS", sans-serif';
+  ctx.font = '900 15px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('★ A THANKSGIVING TURKEY ESCAPE ★', W * 0.5, 47);
+  ctx.fillText('★ A 4-STAGE THANKSGIVING TURKEY ESCAPE ★', W * 0.5, 41);
 
   // Huge bold comic hand-lettered title ("OFF THE MENU!")
   ctx.font = '900 88px "Trebuchet MS", sans-serif';
   ctx.lineJoin = 'round';
   ctx.strokeStyle = PALETTE.ink;
   ctx.lineWidth = 14;
-  ctx.strokeText('OFF THE MENU!', W * 0.5, 148);
-  const titleGrad = ctx.createLinearGradient(0, 74, 0, 158);
+  ctx.strokeText('OFF THE MENU!', W * 0.5, 142);
+  const titleGrad = ctx.createLinearGradient(0, 68, 0, 152);
   titleGrad.addColorStop(0, '#fff099');
   titleGrad.addColorStop(0.55, '#f59c24');
   titleGrad.addColorStop(1, '#d63e1c');
   ctx.fillStyle = titleGrad;
-  ctx.fillText('OFF THE MENU!', W * 0.5, 148);
+  ctx.fillText('OFF THE MENU!', W * 0.5, 142);
 
   // Crisp 4-stage journey pills
   const stages = ['1. FARMYARD', '2. RED BARN', '3. PANTRY', '4. 425°F KITCHEN'];
@@ -348,21 +366,25 @@ export function drawTitleScreen(ctx, state, input, audio) {
     ctx.strokeStyle = '#f2c152';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.roundRect(px, 174, 164, 30, 15);
+    ctx.roundRect(px, 168, 164, 28, 14);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#fff7e4';
     ctx.font = 'bold 12px "Trebuchet MS", sans-serif';
-    ctx.fillText(label, px + 82, 194);
+    ctx.fillText(label, px + 82, 187);
   });
 
-  // Primary Play buttons
-  drawButton(ctx, input, 'btn_story', W * 0.5 - 278, 224, 266, 66, '▶ PLAY ESCAPE', '#d94520', '#fff8e6', 25);
-  drawButton(ctx, input, 'btn_endless', W * 0.5 + 12, 224, 266, 66, '∞ ENDLESS FEAST', '#3f8540', '#fff8e6', 23);
+  // 3 Distinct Playable Modes!
+  drawButton(ctx, input, 'btn_story', W * 0.5 - 374, 214, 240, 62, '▶ PLAY ESCAPE', '#d94520', '#fff8e6', 22);
+  drawButton(ctx, input, 'btn_rush', W * 0.5 - 120, 214, 240, 62, 'ROAST RUSH 1.5x', '#b52822', '#ffe999', 20);
+  drawButton(ctx, input, 'btn_endless', W * 0.5 + 134, 214, 240, 62, '∞ ENDLESS FEAST', '#3b8440', '#fff8e6', 20);
 
+  // Best score + interactive Hat Wardrobe toggle!
+  const hatDef = TURKEY_HATS[state.hatIndex || 0];
   ctx.fillStyle = '#ebd0a2';
   ctx.font = 'bold 14px "Trebuchet MS", sans-serif';
-  ctx.fillText(`BEST SCORE: ${state.save.bestScore.toLocaleString()}   ·   ESCAPES: ${state.save.escapes}   ·   PRESS SPACE OR CLICK`, W * 0.5, 320);
+  ctx.fillText(`BEST SCORE: ${state.save.bestScore.toLocaleString()}   ·   ESCAPES: ${state.save.escapes}`, W * 0.5 - 135, 314);
+  drawButton(ctx, input, 'btn_hat', W * 0.5 + 95, 290, 275, 36, `HAT: ${hatDef.label.toUpperCase()}`, '#6c3b1e', '#ffe699', 13);
 
   // Sound toggle top-right
   drawButton(ctx, input, 'hud_mute', W - 156, 22, 132, 38, audio.isMuted() ? 'SOUND: OFF' : 'SOUND: ON', '#4e2714', '#ffe8b5', 14);
@@ -496,7 +518,7 @@ export function drawEndScreen(ctx, state, input) {
       squashX: 1,
       squashY: 1,
     };
-    drawTurkeyCharacter(ctx, happyTurkey, 0, state.time, 1.48, { x: 266, y: G - 216 });
+    drawTurkeyCharacter(ctx, happyTurkey, 0, state.time, 1.48, { x: 266, y: G - 216 }, state.hatIndex || 3);
 
     for (const [fx, fy] of [[96, 360], [348, 324], [412, 412], [176, 302]]) {
       ctx.fillStyle = 'rgba(255, 240, 140, 0.85)';
@@ -506,7 +528,11 @@ export function drawEndScreen(ctx, state, input) {
     }
 
     drawFarmerCharacter(ctx, { ...state.farmer, aiState: 'chase', runCycle: 0.4 }, 0, 3, state.time, 0.9, {
-      x: 92,
+      x: 84,
+      y: G + 18,
+    });
+    drawBarnHound(ctx, { ...state.hound, aiState: 'distracted', runCycle: 0, barkTimer: 0 }, 0, state.time, 0.95, {
+      x: 162,
       y: G + 18,
     });
     ctx.fillStyle = '#fff8e6';
@@ -643,8 +669,9 @@ export function drawEndScreen(ctx, state, input) {
     ctx.fillText(label, bx + 102, cardY + 502);
   });
 
-  drawButton(ctx, input, 'btn_restart', cardX + 46, cardY + 548, 376, 70, '↻ PLAY AGAIN [SPACE]', '#d94520', '#fff8e6', 24);
-  drawButton(ctx, input, 'btn_title', cardX + 442, cardY + 548, 228, 70, 'TITLE MENU', '#6c3e20', '#fff8e6', 21);
+  drawButton(ctx, input, 'btn_restart', cardX + 42, cardY + 548, 250, 68, '↻ PLAY AGAIN', '#d94520', '#fff8e6', 21);
+  drawButton(ctx, input, 'btn_rush', cardX + 306, cardY + 548, 206, 68, 'ROAST RUSH', '#b52822', '#ffe999', 19);
+  drawButton(ctx, input, 'btn_title', cardX + 526, cardY + 548, 148, 68, 'TITLE', '#6c3e20', '#fff8e6', 19);
 
   ctx.textAlign = 'left';
 }

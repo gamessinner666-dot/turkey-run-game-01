@@ -1,8 +1,9 @@
 // Master game state machine, run lifecycle, ambient autumn leaves, and deterministic showcase presets.
 
-import { GAME_CONFIG, STAGE_DEFINITIONS } from './config.js';
+import { GAME_CONFIG, GAME_MODES, STAGE_DEFINITIONS, TURKEY_HATS } from './config.js';
 import { createFarmer, updateFarmerAI } from './farmer.js';
 import { spawnCallout, spawnFeatherBurst, updateHazardsAndCollisions } from './hazards.js';
+import { createBarnHound, updateBarnHoundAI } from './hound.js';
 import { buildCourse, createSeededRng, getStageForMeters } from './stages.js';
 import { computeStarRating, loadSaveData, recordRunSummary } from './storage.js';
 import { createTurkey, tossCornDecoy, updateTurkey } from './turkey.js';
@@ -31,7 +32,10 @@ export function createEngineState() {
   const course = buildCourse(2026, 'story');
   return {
     status: 'title', // 'title' | 'playing' | 'paused' | 'escaped' | 'caught'
-    mode: 'story', // 'story' | 'endless'
+    mode: 'story', // 'story' | 'roast_rush' | 'endless'
+    modeSpeedMult: 1.0,
+    modeScoreMult: 1.0,
+    hatIndex: 0,
     time: 0,
     runTime: 0,
     score: 0,
@@ -47,6 +51,7 @@ export function createEngineState() {
     course,
     turkey: createTurkey(),
     farmer: createFarmer(),
+    hound: createBarnHound(),
     thrownKnives: [],
     decoys: [],
     particles: [],
@@ -69,8 +74,11 @@ export function createEngineState() {
 }
 
 export function startNewRun(state, audio, mode = state.mode, seed = 2026) {
+  const modeDef = GAME_MODES.find((m) => m.id === mode) || GAME_MODES[0];
   state.status = 'playing';
-  state.mode = mode;
+  state.mode = modeDef.id;
+  state.modeSpeedMult = modeDef.speedMult;
+  state.modeScoreMult = modeDef.scoreMult;
   state.runTime = 0;
   state.score = 0;
   state.combo = 0;
@@ -80,9 +88,10 @@ export function startNewRun(state, audio, mode = state.mode, seed = 2026) {
   state.stageBannerTimer = 2.6;
   state.currentStage = STAGE_DEFINITIONS[0];
   state.lastStageId = 0;
-  state.course = buildCourse(seed, mode);
+  state.course = buildCourse(seed, mode === 'endless' ? 'endless' : 'story');
   state.turkey = createTurkey();
   state.farmer = createFarmer();
+  state.hound = createBarnHound();
   state.cameraX = 0;
   state.thrownKnives = [];
   state.decoys = [];
@@ -158,8 +167,13 @@ export function stepEngine(state, input, audio, rawDt) {
   if (state.status === 'title') {
     if (clickedId === 'btn_story' || input.wasStartPressed()) {
       startNewRun(state, audio, 'story', 2026);
+    } else if (clickedId === 'btn_rush') {
+      startNewRun(state, audio, 'roast_rush', 2026);
     } else if (clickedId === 'btn_endless') {
       startNewRun(state, audio, 'endless', 2026);
+    } else if (clickedId === 'btn_hat') {
+      state.hatIndex = (state.hatIndex + 1) % TURKEY_HATS.length;
+      audio.playGobbleCall();
     }
     return;
   }
@@ -167,6 +181,8 @@ export function stepEngine(state, input, audio, rawDt) {
   if (state.status === 'escaped' || state.status === 'caught') {
     if (clickedId === 'btn_restart' || input.wasStartPressed() || input.wasRestartPressed()) {
       startNewRun(state, audio, state.mode, 2026 + state.save.runs);
+    } else if (clickedId === 'btn_rush') {
+      startNewRun(state, audio, 'roast_rush', 2026 + state.save.runs);
     } else if (clickedId === 'btn_title') {
       state.status = 'title';
       state.cameraX = 0;
@@ -217,6 +233,7 @@ export function stepEngine(state, input, audio, rawDt) {
     (x, y, txt, c) => spawnCallout(state, x, y, txt, c),
   );
   updateFarmerAI(state, audio, dt, (x, y, txt, c) => spawnCallout(state, x, y, txt, c));
+  updateBarnHoundAI(state, audio, dt, spawnCallout);
   updateHazardsAndCollisions(state, audio, dt);
 
   if (state.status === 'caught') {
@@ -224,11 +241,11 @@ export function stepEngine(state, input, audio, rawDt) {
     return;
   }
 
-  // Distance & score accumulation
+  // Distance & score accumulation (scaled by mode multiplier)
   const prevDist = state.distanceMeters;
   state.distanceMeters = Math.max(state.distanceMeters, (state.turkey.x - 240) / GAME_CONFIG.pixelsPerMeter);
   if (state.distanceMeters > prevDist) {
-    state.score += (state.distanceMeters - prevDist) * 3.5;
+    state.score += (state.distanceMeters - prevDist) * 3.5 * state.modeScoreMult;
   }
 
   // Stage transitions (4 escalating stages)
@@ -267,25 +284,25 @@ export function applyShowcasePreset(state, shotName) {
   }
 
   if (shotName === 'cover') {
-    // Stage 4/4 Blazing 425°F Kitchen climax:
-    // Chef-hat Farmer lunging on left, Barnaby soaring above butcher counter & dual-jet 425°F roasting oven,
-    // sparking CLOSE SHAVE! x3 ring beside whizzing knife, swinging pendulum carving blade, AND sunlit ESCAPE DOOR → on the right!
+    // Stage 4/4 Blazing 425°F Kitchen climax (crystal-clear uncluttered hero framing!):
+    // Chef Farmer + Buster the Barn Hound lunging on left, Barnaby soaring cleanly over butcher counter & blazing 425°F oven,
+    // thrown carving knife whizzing cleanly BEHIND/ABOVE his tail feathers (zero face overlap!), giant pendulum knife, AND sunlit ESCAPE DOOR →!
     state.status = 'playing';
     state.currentStage = STAGE_DEFINITIONS[3];
     state.lastStageId = 3;
-    state.distanceMeters = 1168;
-    state.score = 4680;
+    state.distanceMeters = 1172;
+    state.score = 5240;
     state.combo = 3;
-    state.save.bestScore = 5840;
+    state.save.bestScore = 6480;
     state.stageBannerTimer = 0;
 
-    const baseX = 1168 * GAME_CONFIG.pixelsPerMeter + 240;
+    const baseX = 1172 * GAME_CONFIG.pixelsPerMeter + 240;
     state.cameraX = baseX - 510;
     state.course.goalX = baseX + 668;
 
-    state.turkey.x = baseX - 6;
-    state.turkey.y = GAME_CONFIG.groundY - 228;
-    state.turkey.vx = 430;
+    state.turkey.x = baseX + 4;
+    state.turkey.y = GAME_CONFIG.groundY - 232;
+    state.turkey.vx = 435;
     state.turkey.vy = -70;
     state.turkey.grounded = false;
     state.turkey.isFluttering = true;
@@ -294,11 +311,17 @@ export function applyShowcasePreset(state, shotName) {
     state.turkey.decoys = 2;
     state.turkey.dashCooldown = 0;
 
-    state.farmer.x = baseX - 318;
+    state.farmer.x = baseX - 324;
     state.farmer.aiState = 'chase';
     state.farmer.runCycle = 2.1;
     state.farmer.speechText = 'INTO THE 425°F OVEN!';
     state.farmer.speechTimer = 2.0;
+
+    state.hound.x = baseX - 208;
+    state.hound.aiState = 'chase';
+    state.hound.runCycle = 1.4;
+    state.hound.calloutText = 'ARF!';
+    state.hound.barkTimer = 1.0;
 
     state.course.platforms = [
       {
@@ -373,48 +396,35 @@ export function applyShowcasePreset(state, shotName) {
     state.course.slipTraps = [
       {
         id: 'slip_cover',
-        x: baseX - 185,
-        width: 82,
+        x: baseX - 146,
+        width: 78,
         kind: 'butter',
         triggered: false,
       },
     ];
     state.course.cornCobs = [
-      { id: 'c1', x: baseX + 125, y: GAME_CONFIG.groundY - 306, collected: false, bobPhase: 0.4, golden: true },
-      { id: 'c2', x: baseX + 218, y: GAME_CONFIG.groundY - 332, collected: false, bobPhase: 1.3, golden: true },
+      { id: 'c1', x: baseX + 126, y: GAME_CONFIG.groundY - 296, collected: false, bobPhase: 0.4, golden: true },
+      { id: 'c2', x: baseX + 218, y: GAME_CONFIG.groundY - 336, collected: false, bobPhase: 1.3, golden: true },
       { id: 'c3', x: baseX + 528, y: GAME_CONFIG.groundY - 140, collected: false, bobPhase: 2.1, golden: true },
     ];
+    // Cleanly positioned whizzing knife sailing right behind/above Barnaby with ZERO overlap on Barnaby's face!
     state.thrownKnives = [
       {
-        x: baseX + 56,
-        y: GAME_CONFIG.groundY - 314,
+        x: baseX - 108,
+        y: GAME_CONFIG.groundY - 306,
         vx: 620,
-        vy: -14,
+        vy: -12,
         angle: 0.08,
         spinSpeed: 13,
         life: 1.8,
         closeCallAwarded: true,
       },
     ];
-    state.particles = [
-      {
-        kind: 'sparkring',
-        x: baseX + 38,
-        y: GAME_CONFIG.groundY - 312,
-        vx: 0,
-        vy: 0,
-        rot: 0.3,
-        vrot: 4,
-        size: 40,
-        color: '#ffe878',
-        life: 0.34,
-        maxLife: 0.42,
-      },
-    ];
+    state.particles = [];
     state.callouts = [
       {
-        x: baseX - 18,
-        y: GAME_CONFIG.groundY - 392,
+        x: baseX + 4,
+        y: GAME_CONFIG.groundY - 386,
         vy: 0,
         text: 'CLOSE SHAVE! x3  +450',
         color: '#ffe875',
@@ -424,20 +434,21 @@ export function applyShowcasePreset(state, shotName) {
         banner: true,
       },
     ];
-    spawnFeatherBurst(state, baseX - 58, GAME_CONFIG.groundY - 246, 14);
+    spawnFeatherBurst(state, baseX - 58, GAME_CONFIG.groundY - 252, 12);
     return;
   }
 
   if (shotName === 'stealth') {
-    // Stage 2/4 Lantern-Lit Red Barn stealth-chase: Barnaby peeking from behind oak barrel/hay cover,
-    // Farmer Jebediah sweeping glowing lantern vision cone ('? SEARCHING COVER'), hay loft platform & swinging blade!
+    // Stage 2/4 Lantern-Lit Red Barn stealth-corner showdown:
+    // Barnaby peeking over hay bale ('HIDDEN! +100'), Farmer Jebediah sweeping golden lantern cone ('? SEARCHING'),
+    // AND Buster the Barn Hound sniffing toward the decoy corn ('SNIFF SNIFF...')!
     state.status = 'playing';
     state.currentStage = STAGE_DEFINITIONS[1];
     state.lastStageId = 1;
     state.distanceMeters = 418;
     state.score = 1920;
     state.combo = 1;
-    state.save.bestScore = 5840;
+    state.save.bestScore = 6480;
     state.stageBannerTimer = 0;
 
     const baseX = 418 * GAME_CONFIG.pixelsPerMeter + 240;
@@ -452,12 +463,18 @@ export function applyShowcasePreset(state, shotName) {
     state.turkey.lives = 3;
     state.turkey.decoys = 3;
 
-    state.farmer.x = baseX - 196;
+    state.farmer.x = baseX - 248;
     state.farmer.aiState = 'search';
     state.farmer.suspicion = 0.44;
-    state.farmer.searchSweepPhase = 0.38;
-    state.farmer.speechText = 'Where’d that bird go?!';
+    state.farmer.searchSweepPhase = 0.36;
+    state.farmer.speechText = 'Sniff him out, Buster!';
     state.farmer.speechTimer = 2.0;
+
+    state.hound.x = baseX - 116;
+    state.hound.aiState = 'sniff';
+    state.hound.runCycle = 0.6;
+    state.hound.calloutText = 'SNIFF SNIFF...';
+    state.hound.barkTimer = 2.0;
 
     state.course.covers = [
       {
@@ -515,7 +532,7 @@ export function applyShowcasePreset(state, shotName) {
     ];
     state.course.hurdles = [];
     state.course.slipTraps = [
-      { id: 's1', x: baseX - 75, width: 82, kind: 'cranberry', triggered: false },
+      { id: 's1', x: baseX - 52, width: 78, kind: 'cranberry', triggered: false },
     ];
     state.course.cornCobs = [
       { id: 'fc1', x: baseX + 225, y: GAME_CONFIG.groundY - 172, collected: false, bobPhase: 0.3, golden: true },
@@ -523,7 +540,7 @@ export function applyShowcasePreset(state, shotName) {
       { id: 'fc3', x: baseX + 462, y: GAME_CONFIG.groundY - 322, collected: false, bobPhase: 1.9, golden: true },
     ];
     state.decoys = [
-      { x: baseX - 96, y: GAME_CONFIG.groundY - 14, vx: 0, vy: 0, grounded: true, life: 4, spin: 0.4 },
+      { x: baseX - 64, y: GAME_CONFIG.groundY - 14, vx: 0, vy: 0, grounded: true, life: 4, spin: 0.4 },
     ];
     state.callouts = [
       { x: baseX + 68, y: GAME_CONFIG.groundY - 156, vy: 0, text: 'HIDDEN! +100', color: '#8ef09b', life: 1.0, maxLife: 1.15, scale: 1.15 },
@@ -533,19 +550,20 @@ export function applyShowcasePreset(state, shotName) {
 
   if (shotName === 'escaped' || shotName === 'caught') {
     state.status = shotName;
+    state.hatIndex = 3; // Golden Pardon Crown on victory!
     state.currentStage = STAGE_DEFINITIONS[3];
     state.distanceMeters = shotName === 'escaped' ? 1200 : 984;
-    state.score = shotName === 'escaped' ? 5840 : 3490;
-    state.runTime = shotName === 'escaped' ? 108.4 : 81.2;
-    state.save.bestScore = 5840;
+    state.score = shotName === 'escaped' ? 6480 : 3490;
+    state.runTime = shotName === 'escaped' ? 104.2 : 81.2;
+    state.save.bestScore = 6480;
     state.turkey.lives = shotName === 'escaped' ? 3 : 0;
     state.starsEarned = shotName === 'escaped' ? 3 : 2;
     state.stats = {
-      closeCalls: shotName === 'escaped' ? 8 : 5,
-      knivesDodged: shotName === 'escaped' ? 16 : 11,
-      cornCollected: shotName === 'escaped' ? 36 : 24,
+      closeCalls: shotName === 'escaped' ? 9 : 5,
+      knivesDodged: shotName === 'escaped' ? 18 : 11,
+      cornCollected: shotName === 'escaped' ? 38 : 24,
       hiddenDodges: shotName === 'escaped' ? 4 : 2,
-      farmerSlips: shotName === 'escaped' ? 3 : 1,
+      farmerSlips: shotName === 'escaped' ? 4 : 1,
       stagesCleared: shotName === 'escaped' ? 4 : 3,
     };
     state.endReason = shotName === 'escaped' ? 'Escaped through the 425°F Kitchen Door!' : 'Nabbed beside the 425°F roasting oven!';

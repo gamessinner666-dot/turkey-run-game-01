@@ -646,7 +646,7 @@ export function drawCornCob(ctx, cob, camX) {
   ctx.restore();
 }
 
-export function drawTurkeyCharacter(ctx, t, camX, time, scale = 1, overrideScreenPos = null) {
+export function drawTurkeyCharacter(ctx, t, camX, time, scale = 1, overrideScreenPos = null, hatIndex = 0) {
   const sx = overrideScreenPos ? overrideScreenPos.x : t.x - camX;
   const sy = overrideScreenPos ? overrideScreenPos.y : t.y;
   const G = GAME_CONFIG.groundY;
@@ -819,7 +819,146 @@ export function drawTurkeyCharacter(ctx, t, camX, time, scale = 1, overrideScree
   ctx.lineTo(34, -73);
   ctx.stroke();
 
+  // Optional playable unlockable Barnaby hats (1=Bandana, 2=Stolen Chef Hat, 3=Golden Pardon Crown)!
+  if (hatIndex === 1) {
+    ctx.fillStyle = '#d63424';
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.lineWidth = 2.5;
+    ctx.fillRect(10, -78, 28, 7);
+    ctx.strokeRect(10, -78, 28, 7);
+  } else if (hatIndex === 2) {
+    ctx.fillStyle = '#fff9ee';
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.arc(17, -86, 8, 0, Math.PI * 2);
+    ctx.arc(25, -89, 9, 0, Math.PI * 2);
+    ctx.arc(32, -85, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  } else if (hatIndex === 3) {
+    ctx.fillStyle = '#ffd23f';
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(13, -76);
+    ctx.lineTo(15, -90);
+    ctx.lineTo(20, -82);
+    ctx.lineTo(25, -93);
+    ctx.lineTo(30, -82);
+    ctx.lineTo(35, -89);
+    ctx.lineTo(36, -76);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
   ctx.restore();
+}
+
+export function drawBarnHound(ctx, h, camX, time, scale = 1, overrideScreenPos = null) {
+  if (!h) return;
+  const sx = overrideScreenPos ? overrideScreenPos.x : h.x - camX;
+  const sy = overrideScreenPos ? overrideScreenPos.y : h.y;
+  if (!overrideScreenPos && (sx < -160 || sx > GAME_CONFIG.width + 160)) return;
+
+  ctx.save();
+  ctx.fillStyle = 'rgba(26, 10, 5, 0.35)';
+  ctx.beginPath();
+  ctx.ellipse(sx, sy + 5, 32 * scale, 8 * scale, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.translate(sx, sy);
+  ctx.scale(scale, scale);
+
+  const sniffTilt = h.aiState === 'sniff' ? 0.24 : h.aiState === 'slipped' ? -0.55 : Math.sin(h.runCycle) * 0.08;
+  ctx.rotate(sniffTilt);
+
+  // Wagging tail
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.lineWidth = 7;
+  ctx.lineCap = 'round';
+  const wag = Math.sin(time * 18) * 10;
+  ctx.beginPath();
+  ctx.moveTo(-22, -24);
+  ctx.quadraticCurveTo(-34, -36 + wag * 0.4, -38, -42 + wag);
+  ctx.stroke();
+  ctx.strokeStyle = '#c47b3c';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  // Animated hound legs
+  const stride = Math.sin(h.runCycle) * 12;
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.lineWidth = 3;
+  for (const [lx, dir] of [[-14, -1], [14, 1]]) {
+    ctx.fillStyle = '#9c5824';
+    ctx.beginPath();
+    ctx.roundRect(lx + dir * stride - 5, -20, 10, 20, 4);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Hound torso + red leather collar
+  ctx.fillStyle = '#c47b3c';
+  ctx.beginPath();
+  ctx.ellipse(0, -24, 24, 14, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = '#d12e24';
+  ctx.fillRect(10, -34, 8, 20);
+  ctx.strokeRect(10, -34, 8, 20);
+
+  // Hound head, floppy ear, sniffing nose & wide comic eye
+  ctx.fillStyle = '#d18845';
+  ctx.beginPath();
+  ctx.ellipse(24, -34, 15, 12, 0.1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Floppy dark ear
+  ctx.fillStyle = '#6c3818';
+  ctx.beginPath();
+  ctx.ellipse(16, -28, 7, 13, 0.25, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Nose + eye
+  ctx.fillStyle = PALETTE.ink;
+  ctx.beginPath();
+  ctx.arc(38, -34, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(26, -38, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = PALETTE.ink;
+  ctx.beginPath();
+  ctx.arc(27.5, -38, 2.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Unrotated hound status bubble ('SNIFF SNIFF...' / 'ARF!' / 'OOH, CORN!')
+  if (!overrideScreenPos && h.barkTimer > 0 && h.calloutText) {
+    ctx.save();
+    ctx.font = '900 13px "Trebuchet MS", sans-serif';
+    const tw = ctx.measureText(h.calloutText).width + 20;
+    const by = sy - 78;
+    ctx.fillStyle = h.aiState === 'sniff' ? '#ffe07d' : '#fff5df';
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.roundRect(sx - tw * 0.5 + 14, by, tw, 26, 10);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = PALETTE.ink;
+    ctx.textAlign = 'center';
+    ctx.fillText(h.calloutText, sx + 14, by + 17);
+    ctx.textAlign = 'left';
+    ctx.restore();
+  }
 }
 
 export function drawFarmerCharacter(ctx, f, camX, stageIdx, time, scale = 1, overrideScreenPos = null) {
@@ -1247,7 +1386,7 @@ export function renderActors(ctx, state, textures) {
 
   // Turkey behind cover if hidden (with Barnaby's bright peeking head visible right above the hay/barrel!)
   if (state.turkey.hidden) {
-    drawTurkeyCharacter(ctx, state.turkey, camX, state.time);
+    drawTurkeyCharacter(ctx, state.turkey, camX, state.time, 1, null, state.hatIndex || 0);
   }
 
   for (const cov of state.course.covers) {
@@ -1269,7 +1408,6 @@ export function renderActors(ctx, state, textures) {
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      // Peeking wide eyes watching Farmer Jebediah
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
       ctx.arc(px - 4, py - 11, 5.5, 0, Math.PI * 2);
@@ -1281,7 +1419,6 @@ export function renderActors(ctx, state, textures) {
       ctx.arc(px - 5.5, py - 11, 2.4, 0, Math.PI * 2);
       ctx.arc(px + 4.5, py - 11, 2.4, 0, Math.PI * 2);
       ctx.fill();
-      // Tiny golden beak peeking left
       ctx.fillStyle = '#f6b12b';
       ctx.beginPath();
       ctx.moveTo(px + 12, py - 10);
@@ -1293,11 +1430,12 @@ export function renderActors(ctx, state, textures) {
       ctx.restore();
     }
   } else {
-    drawTurkeyCharacter(ctx, state.turkey, camX, state.time);
+    drawTurkeyCharacter(ctx, state.turkey, camX, state.time, 1, null, state.hatIndex || 0);
   }
 
-  // Farmer Jebediah
+  // Farmer Jebediah & Buster the Barn Hound!
   drawFarmerCharacter(ctx, state.farmer, camX, state.currentStage.id, state.time);
+  drawBarnHound(ctx, state.hound, camX, state.time);
 
   // Swinging & thrown carving knives in foreground
   for (const pend of state.course.pendulums) {

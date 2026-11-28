@@ -113,6 +113,19 @@ export const PALETTE = {
   alertGold: '#ffca38',
 };
 
+export const GAME_MODES = [
+  { id: 'story', label: '▶ 4-STAGE ESCAPE', speedMult: 1.0, scoreMult: 1.0, color: '#d94520' },
+  { id: 'roast_rush', label: '🔥 ROAST RUSH (1.5x)', speedMult: 1.22, scoreMult: 1.5, color: '#b82a24' },
+  { id: 'endless', label: '∞ ENDLESS FEAST', speedMult: 1.05, scoreMult: 1.2, color: '#3b8440' },
+];
+
+export const TURKEY_HATS = [
+  { id: 'none', label: 'No Hat' },
+  { id: 'bandana', label: 'Harvest Bandana' },
+  { id: 'chef', label: 'Stolen Chef Hat' },
+  { id: 'crown', label: 'Pardon Crown' },
+];
+
 export const ACHIEVEMENT_DEFS = [
   { id: 'first_escape', name: 'Pardoned Bird', desc: 'Escape through the Kitchen Door to Harvest Woods' },
   { id: 'close_shave', name: 'Close Shave Artist', desc: 'Score 4 Close Shaves in one run' },

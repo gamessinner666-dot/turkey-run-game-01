@@ -2,6 +2,7 @@
 
 import { GAME_CONFIG, PALETTE } from './config.js';
 import { triggerFarmerSlip } from './farmer.js';
+import { distractHound } from './hound.js';
 import { damageTurkey } from './turkey.js';
 
 export function spawnFeatherBurst(state, x, y, count = 8) {
@@ -250,10 +251,15 @@ export function updateHazardsAndCollisions(state, audio, dt) {
       triggerFarmerSlip(state, audio, 'FOOLED HIM!', (x, y, txt, c) => spawnCallout(state, x, y, txt, c));
       continue;
     }
+    if (state.hound && Math.abs(state.hound.x - d.x) < 52 && state.hound.aiState !== 'distracted') {
+      state.decoys.splice(i, 1);
+      distractHound(state, audio, 'HOUND DISTRACTED!', spawnCallout);
+      continue;
+    }
     if (d.life <= 0) state.decoys.splice(i, 1);
   }
 
-  // 6. Slip traps (cranberry spill / melted butter pat) — trip Farmer Jebediah when he runs through!
+  // 6. Slip traps (cranberry spill / melted butter pat) — trip Farmer Jebediah & Buster when they run through!
   for (const trap of state.course.slipTraps) {
     if (trap.triggered || trap.x + trap.width < camLeft || trap.x > camRight) continue;
     if (f.x > trap.x && f.x < trap.x + trap.width && f.aiState !== 'slipped') {
@@ -264,6 +270,11 @@ export function updateHazardsAndCollisions(state, audio, dt) {
         trap.kind === 'butter' ? 'BUTTER SLIP!' : 'CRANBERRY SLIP!',
         (x, y, txt, c) => spawnCallout(state, x, y, txt, c),
       );
+      if (state.hound && Math.abs(state.hound.x - f.x) < 130) {
+        state.hound.aiState = 'slipped';
+        state.hound.slipTimer = 1.6;
+        state.hound.vx = -50;
+      }
     }
   }
 

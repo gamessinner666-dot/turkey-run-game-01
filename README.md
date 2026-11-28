@@ -4,7 +4,7 @@
 [![rank](https://make.fun/badge/turkey-run-game-01/gamessinner666-dot/turkey-run-game-01/rank.svg)](https://make.fun/bounty/turkey-run-game-01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=turkey-run-game-01)
 [![reward](https://make.fun/badge/turkey-run-game-01/gamessinner666-dot/turkey-run-game-01/reward.svg)](https://make.fun/bounty/turkey-run-game-01/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=turkey-run-game-01)
 
-**Off the Menu!** — An original storybook stealth-chase turkey escape game built for desktop browsers with zero external dependencies. Guide Barnaby the turkey across four escalating autumn stages (Golden Farmyard, Lantern Red Barn, Cellar Pantry, and Blazing 425°F Farmhouse Kitchen) to the open Escape Door and Harvest Woods Sanctuary while outrunning, hiding from, and outsmarting Farmer Jebediah, vaulting elevated butcher-block counters and dual-jet roasting ovens, and dodging swinging and thrown carving knives.
+**Off the Menu!** — An original 2.5D storybook stealth-chase turkey escape game built for desktop browsers with zero external dependencies. Guide Barnaby the turkey across four escalating autumn stages (Golden Farmyard, Lantern Red Barn, Cellar Pantry, and Blazing 425°F Farmhouse Kitchen) to the sunlit Escape Door and Harvest Woods Sanctuary while outrunning, hiding from, and outsmarting Farmer Jebediah and Buster the Barn Hound across 3 playable modes (**4-Stage Escape**, **Roast Rush 1.5x**, and **Endless Feast**), complete with unlockable hats, elevated butcher-block counters, dual-jet roasting ovens, swinging and thrown carving knives, corn decoys, and live chase radar.
 
 ## Controls
 
