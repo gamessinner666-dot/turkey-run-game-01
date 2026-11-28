@@ -231,15 +231,15 @@ export function stepEngine(state, input, audio, rawDt) {
     state.score += (state.distanceMeters - prevDist) * 3.5;
   }
 
-  // Stage transitions
-  const stageIdx = state.mode === 'endless' ? Math.floor(state.distanceMeters / 300) % 3 : getStageForMeters(state.distanceMeters).id;
+  // Stage transitions (4 escalating stages)
+  const stageIdx = state.mode === 'endless' ? Math.floor(state.distanceMeters / 300) % 4 : getStageForMeters(state.distanceMeters).id;
   if (stageIdx !== state.lastStageId) {
     state.lastStageId = stageIdx;
     state.currentStage = STAGE_DEFINITIONS[stageIdx];
     state.stageBannerTimer = 2.8;
     state.score += 300;
     audio.playStageFanfare();
-    spawnCallout(state.turkey.x, state.turkey.y - 118, `${state.currentStage.shortName}! +300`, '#ffe074');
+    spawnCallout(state, state.turkey.x, state.turkey.y - 118, `${state.currentStage.shortName}! +300`, '#ffe074');
   }
 
   // Smooth camera lead so Barnaby sits around 42% of the screen width, framing Farmer behind and hazards ahead
@@ -260,30 +260,33 @@ export function applyShowcasePreset(state, shotName) {
 
   if (shotName === 'title') {
     state.status = 'title';
-    state.save.bestScore = 4860;
-    state.save.escapes = 2;
+    state.currentStage = STAGE_DEFINITIONS[0];
+    state.save.bestScore = 5840;
+    state.save.escapes = 3;
     return;
   }
 
   if (shotName === 'cover') {
-    // Stage 3 Blazing 425°F Kitchen climax: Barnaby leaping over a roaring 425°F oven,
-    // Farmer Jebediah in chef toque lunging with '! SPOTTED', swinging + thrown carving knife, CLOSE CALL! +150
+    // Stage 4/4 Blazing 425°F Kitchen climax:
+    // Chef-hat Farmer lunging on left, Barnaby soaring above butcher counter & dual-jet 425°F roasting oven,
+    // sparking CLOSE SHAVE! x3 ring beside whizzing knife, swinging pendulum carving blade, AND sunlit ESCAPE DOOR → on the right!
     state.status = 'playing';
-    state.currentStage = STAGE_DEFINITIONS[2];
-    state.lastStageId = 2;
-    state.distanceMeters = 742;
-    state.score = 3840;
+    state.currentStage = STAGE_DEFINITIONS[3];
+    state.lastStageId = 3;
+    state.distanceMeters = 1168;
+    state.score = 4680;
     state.combo = 3;
-    state.save.bestScore = 4860;
+    state.save.bestScore = 5840;
     state.stageBannerTimer = 0;
 
-    const baseX = 742 * GAME_CONFIG.pixelsPerMeter + 240;
-    state.cameraX = baseX - 560;
+    const baseX = 1168 * GAME_CONFIG.pixelsPerMeter + 240;
+    state.cameraX = baseX - 510;
+    state.course.goalX = baseX + 668;
 
-    state.turkey.x = baseX + 12;
-    state.turkey.y = GAME_CONFIG.groundY - 284;
-    state.turkey.vx = 410;
-    state.turkey.vy = -85;
+    state.turkey.x = baseX - 6;
+    state.turkey.y = GAME_CONFIG.groundY - 228;
+    state.turkey.vx = 430;
+    state.turkey.vy = -70;
     state.turkey.grounded = false;
     state.turkey.isFluttering = true;
     state.turkey.wingPhase = 2.4;
@@ -291,53 +294,78 @@ export function applyShowcasePreset(state, shotName) {
     state.turkey.decoys = 2;
     state.turkey.dashCooldown = 0;
 
-    state.farmer.x = baseX - 285;
+    state.farmer.x = baseX - 318;
     state.farmer.aiState = 'chase';
     state.farmer.runCycle = 2.1;
-    state.farmer.speechText = '425°F is waitin’ for ya!';
+    state.farmer.speechText = 'INTO THE 425°F OVEN!';
     state.farmer.speechTimer = 2.0;
 
-    // Position real course oven, pendulum carving knife, tablecloth cover, and thrown knife with zero text overlap!
+    state.course.platforms = [
+      {
+        id: 'plat_cover',
+        x: baseX - 96,
+        y: GAME_CONFIG.groundY - 122,
+        width: 174,
+        kind: 'counter',
+        stageIdx: 3,
+      },
+    ];
     state.course.ovens = [
       {
-        id: 'oven_cover',
-        x: baseX - 36,
-        width: 122,
-        height: 124,
+        id: 'oven_left',
+        x: baseX - 492,
+        width: 112,
+        height: 122,
         kind: 'roaster',
-        stageIdx: 2,
-        cycleDuration: 2.25,
-        phase: 1.68,
-        flameIntensity: 1.06,
+        stageIdx: 3,
+        cycleDuration: 2.15,
+        phase: 1.52,
+        flameIntensity: 1.15,
+        sideJetActive: false,
         state: 'blazing',
         closeCallAwarded: true,
+        tempLabel: '425°F',
+      },
+      {
+        id: 'oven_main',
+        x: baseX + 162,
+        width: 124,
+        height: 128,
+        kind: 'roaster',
+        stageIdx: 3,
+        cycleDuration: 2.15,
+        phase: 1.62,
+        flameIntensity: 1.24,
+        sideJetActive: true,
+        state: 'blazing',
+        closeCallAwarded: false,
         tempLabel: '425°F',
       },
     ];
     state.course.pendulums = [
       {
         id: 'pend_cover',
-        pivotX: baseX + 355,
-        pivotY: 138,
-        armLength: 356,
+        pivotX: baseX + 432,
+        pivotY: 130,
+        armLength: 348,
         maxAngle: 0.78,
         speed: 2.6,
-        phase: 0.85,
-        angle: -0.56,
-        bladeX: baseX + 355 + Math.sin(-0.56) * 356,
-        bladeY: 138 + Math.cos(-0.56) * 356,
+        phase: 0.9,
+        angle: -0.52,
+        bladeX: baseX + 432 + Math.sin(-0.52) * 348,
+        bladeY: 130 + Math.cos(-0.52) * 348,
         closeCallAwarded: false,
-        stageIdx: 2,
+        stageIdx: 3,
       },
     ];
     state.course.covers = [
       {
         id: 'cov_cover',
-        x: baseX + 435,
-        width: 132,
-        height: 88,
+        x: baseX + 412,
+        width: 124,
+        height: 84,
         kind: 'table',
-        stageIdx: 2,
+        stageIdx: 3,
         usedForDodge: false,
       },
     ];
@@ -345,52 +373,77 @@ export function applyShowcasePreset(state, shotName) {
     state.course.slipTraps = [
       {
         id: 'slip_cover',
-        x: baseX - 148,
+        x: baseX - 185,
         width: 82,
         kind: 'butter',
         triggered: false,
       },
     ];
     state.course.cornCobs = [
-      { id: 'c1', x: baseX + 115, y: GAME_CONFIG.groundY - 318, collected: false, bobPhase: 0.4, golden: true },
-      { id: 'c2', x: baseX + 178, y: GAME_CONFIG.groundY - 282, collected: false, bobPhase: 1.3, golden: false },
-      { id: 'c3', x: baseX + 485, y: GAME_CONFIG.groundY - 122, collected: false, bobPhase: 2.1, golden: true },
+      { id: 'c1', x: baseX + 125, y: GAME_CONFIG.groundY - 306, collected: false, bobPhase: 0.4, golden: true },
+      { id: 'c2', x: baseX + 218, y: GAME_CONFIG.groundY - 332, collected: false, bobPhase: 1.3, golden: true },
+      { id: 'c3', x: baseX + 528, y: GAME_CONFIG.groundY - 140, collected: false, bobPhase: 2.1, golden: true },
     ];
     state.thrownKnives = [
       {
-        x: baseX - 118,
-        y: GAME_CONFIG.groundY - 134,
-        vx: 580,
-        vy: -36,
-        angle: 0.22,
+        x: baseX + 56,
+        y: GAME_CONFIG.groundY - 314,
+        vx: 620,
+        vy: -14,
+        angle: 0.08,
         spinSpeed: 13,
         life: 1.8,
         closeCallAwarded: true,
       },
     ];
-    state.callouts = [
-      { x: baseX + 26, y: GAME_CONFIG.groundY - 384, vy: 0, text: 'CLOSE CALL! +150', color: '#ffe66d', life: 1.0, maxLife: 1.15, scale: 1.2 },
+    state.particles = [
+      {
+        kind: 'sparkring',
+        x: baseX + 38,
+        y: GAME_CONFIG.groundY - 312,
+        vx: 0,
+        vy: 0,
+        rot: 0.3,
+        vrot: 4,
+        size: 40,
+        color: '#ffe878',
+        life: 0.34,
+        maxLife: 0.42,
+      },
     ];
-    spawnFeatherBurst(state, baseX - 28, GAME_CONFIG.groundY - 274, 12);
+    state.callouts = [
+      {
+        x: baseX - 18,
+        y: GAME_CONFIG.groundY - 392,
+        vy: 0,
+        text: 'CLOSE SHAVE! x3  +450',
+        color: '#ffe875',
+        life: 1.0,
+        maxLife: 1.15,
+        scale: 1.16,
+        banner: true,
+      },
+    ];
+    spawnFeatherBurst(state, baseX - 58, GAME_CONFIG.groundY - 246, 14);
     return;
   }
 
   if (shotName === 'stealth') {
-    // Stage 1 Golden Autumn Farmyard stealth-chase: Barnaby crouched HIDDEN behind hay bale,
-    // Farmer Jebediah sweeping golden vision cone with '? SEARCHING COVER', outdoor smokehouse & corn trail
+    // Stage 2/4 Lantern-Lit Red Barn stealth-chase: Barnaby peeking from behind oak barrel/hay cover,
+    // Farmer Jebediah sweeping glowing lantern vision cone ('? SEARCHING COVER'), hay loft platform & swinging blade!
     state.status = 'playing';
-    state.currentStage = STAGE_DEFINITIONS[0];
-    state.lastStageId = 0;
-    state.distanceMeters = 186;
-    state.score = 1240;
+    state.currentStage = STAGE_DEFINITIONS[1];
+    state.lastStageId = 1;
+    state.distanceMeters = 418;
+    state.score = 1920;
     state.combo = 1;
-    state.save.bestScore = 4860;
+    state.save.bestScore = 5840;
     state.stageBannerTimer = 0;
 
-    const baseX = 186 * GAME_CONFIG.pixelsPerMeter + 240;
-    state.cameraX = baseX - 560;
+    const baseX = 418 * GAME_CONFIG.pixelsPerMeter + 240;
+    state.cameraX = baseX - 550;
 
-    state.turkey.x = baseX + 66;
+    state.turkey.x = baseX + 64;
     state.turkey.y = GAME_CONFIG.groundY;
     state.turkey.vx = 0;
     state.turkey.hidden = true;
@@ -399,10 +452,10 @@ export function applyShowcasePreset(state, shotName) {
     state.turkey.lives = 3;
     state.turkey.decoys = 3;
 
-    state.farmer.x = baseX - 205;
+    state.farmer.x = baseX - 196;
     state.farmer.aiState = 'search';
-    state.farmer.suspicion = 0.42;
-    state.farmer.searchSweepPhase = 0.45;
+    state.farmer.suspicion = 0.44;
+    state.farmer.searchSweepPhase = 0.38;
     state.farmer.speechText = 'Where’d that bird go?!';
     state.farmer.speechTimer = 2.0;
 
@@ -413,37 +466,61 @@ export function applyShowcasePreset(state, shotName) {
         width: 118,
         height: 86,
         kind: 'hay',
-        stageIdx: 0,
+        stageIdx: 1,
         usedForDodge: true,
+      },
+    ];
+    state.course.platforms = [
+      {
+        id: 'plat_barn',
+        x: baseX + 184,
+        y: GAME_CONFIG.groundY - 126,
+        width: 162,
+        kind: 'loft',
+        stageIdx: 1,
       },
     ];
     state.course.ovens = [
       {
-        id: 'oven_farm',
-        x: baseX + 340,
-        width: 102,
-        height: 102,
-        kind: 'smokehouse',
-        stageIdx: 0,
-        cycleDuration: 3.1,
-        phase: 2.1,
-        flameIntensity: 0.92,
+        id: 'oven_barn',
+        x: baseX + 410,
+        width: 106,
+        height: 106,
+        kind: 'stove',
+        stageIdx: 1,
+        cycleDuration: 2.75,
+        phase: 2.0,
+        flameIntensity: 1.0,
+        sideJetActive: false,
         state: 'blazing',
         closeCallAwarded: false,
-        tempLabel: '325°F',
+        tempLabel: '375°F',
       },
     ];
-    state.course.pendulums = [];
-    state.course.hurdles = [
-      { id: 'h1', x: baseX + 195, width: 76, height: 60, kind: 'pumpkin', stageIdx: 0 },
+    state.course.pendulums = [
+      {
+        id: 'pend_barn',
+        pivotX: baseX + 260,
+        pivotY: 136,
+        armLength: 292,
+        maxAngle: 0.68,
+        speed: 2.1,
+        phase: 0.7,
+        angle: 0.48,
+        bladeX: baseX + 260 + Math.sin(0.48) * 292,
+        bladeY: 136 + Math.cos(0.48) * 292,
+        closeCallAwarded: false,
+        stageIdx: 1,
+      },
     ];
+    state.course.hurdles = [];
     state.course.slipTraps = [
       { id: 's1', x: baseX - 75, width: 82, kind: 'cranberry', triggered: false },
     ];
     state.course.cornCobs = [
-      { id: 'fc1', x: baseX + 225, y: GAME_CONFIG.groundY - 140, collected: false, bobPhase: 0.3, golden: true },
-      { id: 'fc2', x: baseX + 280, y: GAME_CONFIG.groundY - 196, collected: false, bobPhase: 1.1, golden: false },
-      { id: 'fc3', x: baseX + 388, y: GAME_CONFIG.groundY - 282, collected: false, bobPhase: 1.9, golden: true },
+      { id: 'fc1', x: baseX + 225, y: GAME_CONFIG.groundY - 172, collected: false, bobPhase: 0.3, golden: true },
+      { id: 'fc2', x: baseX + 286, y: GAME_CONFIG.groundY - 172, collected: false, bobPhase: 1.1, golden: false },
+      { id: 'fc3', x: baseX + 462, y: GAME_CONFIG.groundY - 322, collected: false, bobPhase: 1.9, golden: true },
     ];
     state.decoys = [
       { x: baseX - 96, y: GAME_CONFIG.groundY - 14, vx: 0, vy: 0, grounded: true, life: 4, spin: 0.4 },
@@ -456,22 +533,22 @@ export function applyShowcasePreset(state, shotName) {
 
   if (shotName === 'escaped' || shotName === 'caught') {
     state.status = shotName;
-    state.currentStage = STAGE_DEFINITIONS[2];
-    state.distanceMeters = shotName === 'escaped' ? 900 : 684;
-    state.score = shotName === 'escaped' ? 5420 : 3190;
-    state.runTime = shotName === 'escaped' ? 94.3 : 71.8;
-    state.save.bestScore = 5420;
+    state.currentStage = STAGE_DEFINITIONS[3];
+    state.distanceMeters = shotName === 'escaped' ? 1200 : 984;
+    state.score = shotName === 'escaped' ? 5840 : 3490;
+    state.runTime = shotName === 'escaped' ? 108.4 : 81.2;
+    state.save.bestScore = 5840;
     state.turkey.lives = shotName === 'escaped' ? 3 : 0;
     state.starsEarned = shotName === 'escaped' ? 3 : 2;
     state.stats = {
-      closeCalls: shotName === 'escaped' ? 7 : 4,
-      knivesDodged: shotName === 'escaped' ? 14 : 9,
-      cornCollected: shotName === 'escaped' ? 32 : 21,
-      hiddenDodges: shotName === 'escaped' ? 3 : 2,
-      farmerSlips: shotName === 'escaped' ? 2 : 1,
-      stagesCleared: shotName === 'escaped' ? 3 : 2,
+      closeCalls: shotName === 'escaped' ? 8 : 5,
+      knivesDodged: shotName === 'escaped' ? 16 : 11,
+      cornCollected: shotName === 'escaped' ? 36 : 24,
+      hiddenDodges: shotName === 'escaped' ? 4 : 2,
+      farmerSlips: shotName === 'escaped' ? 3 : 1,
+      stagesCleared: shotName === 'escaped' ? 4 : 3,
     };
-    state.endReason = shotName === 'escaped' ? 'Reached Harvest Woods Sanctuary!' : 'Nabbed beside the 425°F oven!';
-    state.newlyUnlocked = shotName === 'escaped' ? ['first_escape', 'iron_plume'] : [];
+    state.endReason = shotName === 'escaped' ? 'Escaped through the 425°F Kitchen Door!' : 'Nabbed beside the 425°F roasting oven!';
+    state.newlyUnlocked = shotName === 'escaped' ? ['first_escape', 'close_shave', 'iron_plume'] : [];
   }
 }

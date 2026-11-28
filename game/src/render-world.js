@@ -398,218 +398,226 @@ function drawBarnBackdrop(ctx, state, textures) {
   ctx.strokeRect(-4, 96, W + 8, 36);
 }
 
+function drawPantryBackdrop(ctx, state, textures) {
+  const W = GAME_CONFIG.width;
+  const G = GAME_CONFIG.groundY;
+  const cam = state.cameraX;
+
+  const bg = ctx.createLinearGradient(0, 0, 0, G);
+  bg.addColorStop(0, '#2e160d');
+  bg.addColorStop(0.55, '#542a18');
+  bg.addColorStop(1, '#3b1d11');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, G);
+
+  // Overhead cellar timber beam
+  ctx.fillStyle = textures.woodPlank || '#4a2310';
+  ctx.fillRect(0, 108, W, 24);
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.lineWidth = 3.5;
+  ctx.strokeRect(-4, 108, W + 8, 24);
+
+  const bayW = 380;
+  const startIdx = Math.floor((cam * 0.45 - 200) / bayW);
+  for (let idx = startIdx; idx <= startIdx + 5; idx++) {
+    const bx = idx * bayW - cam * 0.45;
+    // Wooden preserve shelves
+    ctx.fillStyle = '#6c3b1e';
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.lineWidth = 3;
+    ctx.fillRect(bx + 42, 236, 260, 14);
+    ctx.strokeRect(bx + 42, 236, 260, 14);
+    ctx.fillRect(bx + 42, 344, 260, 14);
+    ctx.strokeRect(bx + 42, 344, 260, 14);
+
+    // Cranberry & honey jars on shelves
+    const jarColors = ['#c42632', '#f2b838', '#4f8236', '#d65a24'];
+    for (let j = 0; j < 5; j++) {
+      ctx.fillStyle = jarColors[(idx + j) % jarColors.length];
+      ctx.beginPath();
+      ctx.roundRect(bx + 62 + j * 46, 200, 24, 34, 6);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Hanging pantry candle lantern
+    const lx = bx + 332;
+    const lglow = ctx.createRadialGradient(lx, 205, 6, lx, 205, 130);
+    lglow.addColorStop(0, 'rgba(255, 212, 112, 0.58)');
+    lglow.addColorStop(1, 'rgba(255, 136, 36, 0)');
+    ctx.fillStyle = lglow;
+    ctx.beginPath();
+    ctx.arc(lx, 205, 130, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffe585';
+    ctx.beginPath();
+    ctx.roundRect(lx - 11, 186, 22, 30, 5);
+    ctx.fill();
+    ctx.stroke();
+  }
+}
+
 function drawKitchenBackdrop(ctx, state, textures) {
   const W = GAME_CONFIG.width;
   const G = GAME_CONFIG.groundY;
   const cam = state.cameraX;
 
-  // Warm cream striped farmhouse wallpaper
-  ctx.save();
-  ctx.translate(-((cam * 0.45) % 64), 0);
-  ctx.fillStyle = textures.wallpaper || '#f4e2bf';
-  ctx.fillRect(0, 0, W + 128, G - 180);
-  ctx.restore();
+  // Rich firelit warm-mahogany & brick farmhouse kitchen background so flames, knives, and turkey POP!
+  const bg = ctx.createLinearGradient(0, 0, 0, G);
+  bg.addColorStop(0, '#36190e');
+  bg.addColorStop(0.45, '#592c17');
+  bg.addColorStop(1, '#431f10');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, G);
 
-  // Soft warm ambient gradient from top to counter level
-  const wallTint = ctx.createLinearGradient(0, 80, 0, G - 180);
-  wallTint.addColorStop(0, 'rgba(130, 62, 24, 0.22)');
-  wallTint.addColorStop(0.5, 'rgba(255, 226, 168, 0.06)');
-  wallTint.addColorStop(1, 'rgba(176, 92, 34, 0.18)');
-  ctx.fillStyle = wallTint;
-  ctx.fillRect(0, 0, W, G - 180);
-
-  // Oak wainscoting lower wall + rustic butcher-block background shelf & kitchen props
-  ctx.fillStyle = '#8b4d25';
-  ctx.fillRect(0, G - 196, W, 196);
-  ctx.fillStyle = '#653416';
-  ctx.fillRect(0, G - 208, W, 16);
-  ctx.strokeStyle = PALETTE.ink;
-  ctx.lineWidth = 3.5;
-  ctx.strokeRect(-4, G - 208, W + 8, 16);
-
-  const panelW = 92;
-  const pOff = -((cam * 0.5) % panelW);
-  ctx.strokeStyle = 'rgba(54, 24, 10, 0.35)';
-  ctx.lineWidth = 2.5;
-  for (let x = pOff; x < W + panelW; x += panelW) {
-    ctx.strokeRect(x + 8, G - 180, panelW - 16, 140);
+  // Subtle warm checkerboard tile backsplash in upper kitchen wall
+  const tile = 48;
+  const tOff = -((cam * 0.42) % (tile * 2));
+  for (let row = 0; row < 7; row++) {
+    for (let col = -2; col < Math.ceil(W / tile) + 4; col++) {
+      const dark = (row + col) % 2 === 0;
+      ctx.fillStyle = dark ? 'rgba(136, 72, 36, 0.24)' : 'rgba(218, 152, 92, 0.12)';
+      ctx.fillRect(tOff + col * tile, 128 + row * tile, tile, tile);
+    }
   }
 
-  // Overhead rustic wooden ceiling beam (mounts pendulum knives & warm pendant lamps cleanly!)
-  ctx.fillStyle = textures.woodPlank || '#5c3118';
-  ctx.fillRect(0, 114, W, 24);
+  // Warm brickwork lower kitchen hearth wall
+  ctx.fillStyle = '#6a331a';
+  ctx.fillRect(0, G - 210, W, 210);
+  ctx.strokeStyle = 'rgba(34, 14, 8, 0.35)';
+  ctx.lineWidth = 2;
+  const brickOff = -((cam * 0.5) % 64);
+  for (let row = 0; row < 7; row++) {
+    const by = G - 206 + row * 28;
+    ctx.beginPath();
+    ctx.moveTo(0, by);
+    ctx.lineTo(W, by);
+    ctx.stroke();
+    const stag = (row % 2) * 32;
+    for (let x = brickOff - 64 + stag; x < W + 64; x += 64) {
+      ctx.beginPath();
+      ctx.moveTo(x, by);
+      ctx.lineTo(x, by + 28);
+      ctx.stroke();
+    }
+  }
+
+  // Heavy oak wainscot rail
+  ctx.fillStyle = '#4e2412';
+  ctx.fillRect(0, G - 216, W, 14);
   ctx.strokeStyle = PALETTE.ink;
   ctx.lineWidth = 3.5;
-  ctx.strokeRect(-4, 114, W + 8, 24);
+  ctx.strokeRect(-4, G - 216, W + 8, 14);
 
-  // Kitchen windows with autumn view + gingham curtains, copper pot racks, pumpkin pie shelf, and "TONIGHT'S MENU" chalkboard!
+  // Overhead rustic ceiling beam
+  ctx.fillStyle = textures.woodPlank || '#462110';
+  ctx.fillRect(0, 108, W, 24);
+  ctx.strokeRect(-4, 108, W + 8, 24);
+
+  // Kitchen bays: Copper range hoods, glowing pendant lights, "TONIGHT'S MENU" slate chalkboard, knife rack, twilight window!
   const bayW = 540;
   const bayStart = Math.floor((cam * 0.48 - 260) / bayW);
   for (let idx = bayStart; idx <= bayStart + 4; idx++) {
     const bx = idx * bayW - cam * 0.48;
 
-    // Warm overhead pendant kitchen lamp casting soft golden pool
-    const lampX = bx + 286;
+    // Burnished copper exhaust range hood
+    const hx = bx + 84;
+    const hoodGrad = ctx.createLinearGradient(hx - 62, 132, hx + 62, 224);
+    hoodGrad.addColorStop(0, '#8f461d');
+    hoodGrad.addColorStop(0.5, '#d9833b');
+    hoodGrad.addColorStop(1, '#703212');
+    ctx.fillStyle = hoodGrad;
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(hx - 36, 132);
+    ctx.lineTo(hx + 36, 132);
+    ctx.lineTo(hx + 76, 212);
+    ctx.lineTo(hx - 76, 212);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Warm golden pendant lamp globe
+    const lampX = bx + 260;
     ctx.strokeStyle = PALETTE.ink;
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(lampX, 138);
-    ctx.lineTo(lampX, 162);
+    ctx.moveTo(lampX, 132);
+    ctx.lineTo(lampX, 168);
     ctx.stroke();
     ctx.save();
     ctx.globalCompositeOperation = 'screen';
-    const lampGlow = ctx.createRadialGradient(lampX, 178, 8, lampX, 230, 165);
-    lampGlow.addColorStop(0, 'rgba(255, 232, 152, 0.34)');
-    lampGlow.addColorStop(1, 'rgba(255, 188, 82, 0)');
-    ctx.fillStyle = lampGlow;
+    const glow = ctx.createRadialGradient(lampX, 184, 6, lampX, 224, 175);
+    glow.addColorStop(0, 'rgba(255, 224, 136, 0.44)');
+    glow.addColorStop(0.55, 'rgba(255, 162, 58, 0.16)');
+    glow.addColorStop(1, 'rgba(255, 120, 32, 0)');
+    ctx.fillStyle = glow;
     ctx.beginPath();
-    ctx.arc(lampX, 215, 165, 0, Math.PI * 2);
+    ctx.arc(lampX, 206, 175, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
-    ctx.fillStyle = '#b85a22';
+    ctx.fillStyle = '#ffdf85';
     ctx.strokeStyle = PALETTE.ink;
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(lampX - 28, 178);
-    ctx.quadraticCurveTo(lampX, 152, lampX + 28, 178);
-    ctx.closePath();
+    ctx.arc(lampX, 182, 15, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#fff3ad';
-    ctx.beginPath();
-    ctx.arc(lampX, 180, 8, 0, Math.PI);
-    ctx.fill();
 
-    // Kitchen window overlooking golden sunset trees
-    const wx = bx + 36;
-    const wy = 166;
-    const ww = 172;
-    const wh = 164;
-    const winSky = ctx.createLinearGradient(wx, wy, wx, wy + wh);
-    winSky.addColorStop(0, '#dc7027');
-    winSky.addColorStop(1, '#fde19a');
-    ctx.fillStyle = winSky;
-    ctx.fillRect(wx, wy, ww, wh);
-
-    // Autumn maple canopy outside window
-    ctx.fillStyle = '#c83b1e';
-    ctx.beginPath();
-    ctx.arc(wx + 46, wy + 128, 42, 0, Math.PI * 2);
-    ctx.arc(wx + 126, wy + 136, 48, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#ef8d28';
-    ctx.beginPath();
-    ctx.arc(wx + 86, wy + 110, 36, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Window muntins
-    ctx.strokeStyle = '#fff3d8';
-    ctx.lineWidth = 5;
-    ctx.strokeRect(wx, wy, ww, wh);
-    ctx.beginPath();
-    ctx.moveTo(wx + ww * 0.5, wy);
-    ctx.lineTo(wx + ww * 0.5, wy + wh);
-    ctx.moveTo(wx, wy + wh * 0.5);
-    ctx.lineTo(wx + ww, wy + wh * 0.5);
-    ctx.stroke();
-
-    // Red-and-cream gingham curtains
-    ctx.save();
-    ctx.fillStyle = textures.gingham || '#c83b24';
-    ctx.strokeStyle = PALETTE.ink;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(wx - 10, wy - 8);
-    ctx.lineTo(wx + 48, wy - 8);
-    ctx.quadraticCurveTo(wx + 24, wy + 82, wx + 40, wy + wh + 6);
-    ctx.lineTo(wx - 10, wy + wh + 6);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(wx + ww + 10, wy - 8);
-    ctx.lineTo(wx + ww - 48, wy - 8);
-    ctx.quadraticCurveTo(wx + ww - 24, wy + 82, wx + ww - 40, wy + wh + 6);
-    ctx.lineTo(wx + ww + 10, wy + wh + 6);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillRect(wx - 14, wy - 14, ww + 28, 28);
-    ctx.strokeRect(wx - 14, wy - 14, ww + 28, 28);
-    ctx.restore();
-
-    // Window sill with cooling Thanksgiving pumpkin pie!
-    ctx.fillStyle = '#733f1e';
-    ctx.strokeStyle = PALETTE.ink;
-    ctx.lineWidth = 3;
-    ctx.fillRect(wx - 12, wy + wh + 4, ww + 24, 12);
-    ctx.strokeRect(wx - 12, wy + wh + 4, ww + 24, 12);
-    // Pumpkin pie dish on sill
-    ctx.fillStyle = '#e5a44d';
-    ctx.beginPath();
-    ctx.ellipse(wx + ww * 0.5, wy + wh + 2, 34, 10, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#cf5c1c';
-    ctx.beginPath();
-    ctx.ellipse(wx + ww * 0.5, wy + wh, 25, 6, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Alternate: Copper cookware rack (high on wall for clean gameplay silhouette!) vs. "TONIGHT'S MENU" chalkboard!
     if (idx % 2 === 0) {
-      const rx = bx + 296;
-      ctx.strokeStyle = PALETTE.ink;
-      ctx.lineWidth = 5;
-      ctx.beginPath();
-      ctx.moveTo(rx, 168);
-      ctx.lineTo(rx + 172, 168);
-      ctx.stroke();
-
-      for (let p = 0; p < 3; p++) {
-        const px = rx + 32 + p * 54;
-        const pr = p === 1 ? 24 : 18;
-        ctx.strokeStyle = PALETTE.ink;
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(px, 168);
-        ctx.lineTo(px, 206);
-        ctx.stroke();
-
-        const copper = ctx.createRadialGradient(px - 5, 220, 3, px, 224, pr);
-        copper.addColorStop(0, '#ffe0b3');
-        copper.addColorStop(0.55, '#cf6f2c');
-        copper.addColorStop(1, '#7a3513');
-        ctx.fillStyle = copper;
-        ctx.beginPath();
-        ctx.arc(px, 224, pr, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      }
-    } else {
-      const cx = bx + 286;
-      const cy = 198;
-      ctx.fillStyle = '#6c3b1e';
+      // Dark-oak framed "TONIGHT'S MENU: 1. ROAST TURKEY" chalkboard
+      const cx = bx + 298;
+      const cy = 148;
+      ctx.fillStyle = '#5c3118';
       ctx.strokeStyle = PALETTE.ink;
       ctx.lineWidth = 3.5;
-      drawRoundedRect(ctx, cx, cy, 188, 134, 8);
+      drawRoundedRect(ctx, cx, cy, 194, 128, 8);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#253129';
-      ctx.fillRect(cx + 10, cy + 10, 168, 114);
+      ctx.fillStyle = '#1f2922';
+      ctx.fillRect(cx + 10, cy + 10, 174, 108);
 
-      ctx.fillStyle = '#f8ecd0';
-      ctx.font = 'bold 14px "Trebuchet MS", sans-serif';
+      ctx.fillStyle = '#e7cf9e';
+      ctx.font = 'bold 13px "Trebuchet MS", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText("TONIGHT'S MENU", cx + 94, cy + 36);
-      ctx.fillStyle = '#ffd26b';
-      ctx.font = 'bold 20px "Trebuchet MS", sans-serif';
-      ctx.fillText('ROAST TURKEY', cx + 94, cy + 65);
-      ctx.fillStyle = '#d4e2d4';
+      ctx.fillText("TONIGHT'S MENU", cx + 97, cy + 34);
+      ctx.fillStyle = '#ffd56b';
+      ctx.font = '900 20px "Trebuchet MS", sans-serif';
+      ctx.fillText('1. ROAST TURKEY', cx + 97, cy + 65);
+      ctx.fillStyle = '#cbe0cc';
       ctx.font = '13px "Trebuchet MS", sans-serif';
-      ctx.fillText('• Mashed Gravy', cx + 94, cy + 90);
-      ctx.fillText('• Pumpkin Pie', cx + 94, cy + 109);
+      ctx.fillText('2. Pumpkin Pie', cx + 97, cy + 89);
+      ctx.fillText('3. Cranberry Gravy', cx + 97, cy + 108);
       ctx.textAlign = 'left';
+    } else {
+      // Twilight farmhouse window + hanging copper cookware
+      const wx = bx + 312;
+      const wy = 156;
+      const ww = 150;
+      const wh = 154;
+      const winSky = ctx.createLinearGradient(wx, wy, wx, wy + wh);
+      winSky.addColorStop(0, '#273157');
+      winSky.addColorStop(0.6, '#6e4c68');
+      winSky.addColorStop(1, '#d98842');
+      ctx.fillStyle = winSky;
+      ctx.fillRect(wx, wy, ww, wh);
+
+      ctx.fillStyle = '#fff1be';
+      ctx.beginPath();
+      ctx.arc(wx + 104, wy + 44, 18, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#5c3118';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(wx, wy, ww, wh);
+      ctx.beginPath();
+      ctx.moveTo(wx + ww * 0.5, wy);
+      ctx.lineTo(wx + ww * 0.5, wy + wh);
+      ctx.moveTo(wx, wy + wh * 0.5);
+      ctx.lineTo(wx + ww, wy + wh * 0.5);
+      ctx.stroke();
     }
   }
 }
@@ -625,10 +633,6 @@ export function drawGroundLayer(ctx, state, textures) {
     // Sunlit harvest meadow & dirt trail
     ctx.fillStyle = '#6f8734';
     ctx.fillRect(0, G - 14, W, 24);
-    ctx.fillStyle = '#8b572d';
-    ctx.fillRect(0, G + 6, W, H - G);
-
-    // Rich dirt highlight stripe
     const dirt = ctx.createLinearGradient(0, G, 0, H);
     dirt.addColorStop(0, '#a66b38');
     dirt.addColorStop(0.28, '#7d4a23');
@@ -636,7 +640,6 @@ export function drawGroundLayer(ctx, state, textures) {
     ctx.fillStyle = dirt;
     ctx.fillRect(0, G + 8, W, H - G - 8);
 
-    // Grass tufts & pebbles scrolling at 1:1 world speed
     const off = -(cam % 84);
     ctx.strokeStyle = PALETTE.ink;
     ctx.lineWidth = 3;
@@ -655,22 +658,21 @@ export function drawGroundLayer(ctx, state, textures) {
       ctx.lineTo(x + 28, G + 6);
       ctx.closePath();
       ctx.fill();
-
       ctx.fillStyle = 'rgba(255, 224, 168, 0.22)';
       ctx.beginPath();
       ctx.ellipse(x + 42, G + 32, 14, 5, 0, 0, Math.PI * 2);
       ctx.fill();
     }
-  } else if (stageIdx === 1) {
-    // Weathered oak barn planks
+  } else if (stageIdx === 1 || stageIdx === 2) {
+    // Weathered oak barn / pantry planks
     ctx.save();
     ctx.translate(-(cam % 160), G);
     ctx.fillStyle = textures.woodPlank || '#6d3c1c';
     ctx.fillRect(0, 0, W + 320, H - G);
     ctx.restore();
 
-    ctx.fillStyle = 'rgba(26, 10, 4, 0.35)';
-    ctx.fillRect(0, G + 58, W, H - G - 58);
+    ctx.fillStyle = 'rgba(26, 10, 4, 0.42)';
+    ctx.fillRect(0, G + 54, W, H - G - 54);
 
     ctx.strokeStyle = PALETTE.ink;
     ctx.lineWidth = 4;
@@ -679,82 +681,131 @@ export function drawGroundLayer(ctx, state, textures) {
     ctx.lineTo(W, G);
     ctx.stroke();
   } else {
-    // Glazed cream & terracotta checkered farmhouse kitchen tile floor
-    ctx.save();
-    ctx.translate(-(cam % 96), G);
-    ctx.fillStyle = textures.kitchenTile || '#b84228';
-    ctx.fillRect(0, 0, W + 192, H - G);
-    ctx.restore();
+    // Glazed cream & espresso-terracotta checkered kitchen tile floor!
+    const tileW = 48;
+    const off = -(cam % (tileW * 2));
+    for (let row = 0; row < 3; row++) {
+      for (let col = -2; col < Math.ceil(W / tileW) + 4; col++) {
+        const dark = (row + col) % 2 === 1;
+        ctx.fillStyle = dark ? '#7e3b24' : '#e5c89e';
+        ctx.fillRect(off + col * tileW, G + row * 40, tileW, 40);
+        ctx.strokeStyle = 'rgba(42, 18, 8, 0.28)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(off + col * tileW, G + row * 40, tileW, 40);
+      }
+    }
 
-    // Baseboard trim & warm floor reflection
-    ctx.fillStyle = '#5c3018';
+    ctx.fillStyle = '#3d1d10';
     ctx.fillRect(0, G - 10, W, 14);
     ctx.strokeStyle = PALETTE.ink;
     ctx.lineWidth = 3.5;
     ctx.strokeRect(-4, G - 10, W + 8, 14);
 
-    // Lower vignette to ground HUD controls bar
-    const floorVignette = ctx.createLinearGradient(0, G + 35, 0, H);
-    floorVignette.addColorStop(0, 'rgba(30, 12, 6, 0)');
-    floorVignette.addColorStop(1, 'rgba(24, 10, 4, 0.52)');
+    const floorVignette = ctx.createLinearGradient(0, G + 24, 0, H);
+    floorVignette.addColorStop(0, 'rgba(24, 10, 4, 0)');
+    floorVignette.addColorStop(1, 'rgba(18, 8, 4, 0.68)');
     ctx.fillStyle = floorVignette;
-    ctx.fillRect(0, G + 35, W, H - G - 35);
+    ctx.fillRect(0, G + 24, W, H - G - 24);
   }
 }
 
 export function drawSanctuaryGate(ctx, state) {
   const gateScreenX = state.course.goalX - state.cameraX;
-  if (gateScreenX < -220 || gateScreenX > GAME_CONFIG.width + 260) return;
+  if (gateScreenX < -240 || gateScreenX > GAME_CONFIG.width + 260) return;
 
   const G = GAME_CONFIG.groundY;
   ctx.save();
   ctx.translate(gateScreenX, G);
 
-  // Glowing harvest woods portal arch
-  const glow = ctx.createRadialGradient(0, -140, 20, 0, -140, 210);
-  glow.addColorStop(0, 'rgba(154, 245, 162, 0.65)');
-  glow.addColorStop(1, 'rgba(90, 200, 110, 0)');
-  ctx.fillStyle = glow;
+  // Sunlit light shaft spilling across the kitchen floor from the open Escape Door!
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  const shaft = ctx.createLinearGradient(-140, -10, 40, -240);
+  shaft.addColorStop(0, 'rgba(255, 244, 178, 0.42)');
+  shaft.addColorStop(1, 'rgba(255, 224, 118, 0)');
+  ctx.fillStyle = shaft;
   ctx.beginPath();
-  ctx.arc(0, -140, 210, 0, Math.PI * 2);
+  ctx.moveTo(-64, 0);
+  ctx.lineTo(-220, 44);
+  ctx.lineTo(-90, -195);
+  ctx.lineTo(-64, -225);
+  ctx.closePath();
   ctx.fill();
+  ctx.restore();
 
-  ctx.fillStyle = '#6c3c1d';
+  // Heavy oak doorway frame
+  ctx.fillStyle = '#5c3118';
   ctx.strokeStyle = PALETTE.ink;
   ctx.lineWidth = 4;
-  ctx.fillRect(-74, -220, 22, 220);
-  ctx.strokeRect(-74, -220, 22, 220);
-  ctx.fillRect(52, -220, 22, 220);
-  ctx.strokeRect(52, -220, 22, 220);
+  ctx.fillRect(-74, -240, 148, 240);
+  ctx.strokeRect(-74, -240, 148, 240);
 
-  // Arched sanctuary wooden sign
-  ctx.fillStyle = '#3b7d42';
-  drawRoundedRect(ctx, -98, -264, 196, 56, 12);
+  // Bright sunlit Harvest Woods sky & green meadow visible right through the open door!
+  const sky = ctx.createLinearGradient(0, -228, 0, 0);
+  sky.addColorStop(0, '#58a8df');
+  sky.addColorStop(0.55, '#aee0f5');
+  sky.addColorStop(1, '#fff1b8');
+  ctx.fillStyle = sky;
+  ctx.fillRect(-62, -228, 124, 228);
+
+  // Glowing golden sun outside
+  ctx.fillStyle = '#fff6bf';
+  ctx.beginPath();
+  ctx.arc(8, -168, 28, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Green harvest hills & pine tree outside the Escape Door
+  ctx.fillStyle = '#5ba346';
+  ctx.beginPath();
+  ctx.moveTo(-62, 0);
+  ctx.quadraticCurveTo(0, -68, 62, -32);
+  ctx.lineTo(62, 0);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#387534';
+  ctx.beginPath();
+  ctx.moveTo(-34, -108);
+  ctx.lineTo(-56, -34);
+  ctx.lineTo(-12, -34);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#e57622';
+  ctx.beginPath();
+  ctx.arc(36, -38, 14, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Swung-open wooden door leaf on right
+  ctx.fillStyle = '#7c4522';
+  ctx.fillRect(62, -234, 24, 234);
+  ctx.strokeRect(62, -234, 24, 234);
+
+  // Unmistakable bright green "ESCAPE DOOR →" exit sign above doorway!
+  ctx.fillStyle = '#359445';
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.lineWidth = 3.5;
+  drawRoundedRect(ctx, -96, -296, 192, 44, 12);
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = '#fff5d6';
-  ctx.font = 'bold 20px "Trebuchet MS", sans-serif';
+  ctx.fillStyle = '#fffbe8';
+  ctx.font = '900 19px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('HARVEST WOODS', 0, -238);
-  ctx.font = 'bold 14px "Trebuchet MS", sans-serif';
-  ctx.fillStyle = '#c8ffbe';
-  ctx.fillText('TURKEY SANCTUARY →', 0, -218);
+  ctx.fillText('ESCAPE DOOR →', 0, -268);
   ctx.textAlign = 'left';
   ctx.restore();
 }
 
 export function drawAmbientLeavesAndGrain(ctx, state, textures) {
-  // Drifting autumn maple leaves in farmyard & barn (warm flour/ember motes in kitchen)
+  // Drifting autumn maple leaves in farmyard & barn; glowing golden hearth embers in pantry & kitchen!
   const stageIdx = state.currentStage.id;
   for (const leaf of state.ambientLeaves) {
     ctx.save();
     ctx.translate(leaf.x, leaf.y);
     ctx.rotate(leaf.rot);
-    if (stageIdx === 2) {
-      ctx.fillStyle = 'rgba(255, 220, 148, 0.35)';
+    if (stageIdx >= 2) {
+      ctx.fillStyle = 'rgba(255, 198, 88, 0.72)';
       ctx.beginPath();
-      ctx.arc(0, 0, leaf.size * 0.28, 0, Math.PI * 2);
+      ctx.arc(0, 0, leaf.size * 0.34, 0, Math.PI * 2);
       ctx.fill();
     } else {
       ctx.fillStyle = leaf.color;
@@ -768,7 +819,6 @@ export function drawAmbientLeavesAndGrain(ctx, state, textures) {
     ctx.restore();
   }
 
-  // Subtle storybook gouache paper grain across scene
   if (textures.paperGrain) {
     ctx.fillStyle = textures.paperGrain;
     ctx.fillRect(0, 0, GAME_CONFIG.width, GAME_CONFIG.height);
@@ -781,6 +831,8 @@ export function renderWorldBackdrop(ctx, state, textures) {
     drawFarmyardBackdrop(ctx, state);
   } else if (stageIdx === 1) {
     drawBarnBackdrop(ctx, state, textures);
+  } else if (stageIdx === 2) {
+    drawPantryBackdrop(ctx, state, textures);
   } else {
     drawKitchenBackdrop(ctx, state, textures);
   }

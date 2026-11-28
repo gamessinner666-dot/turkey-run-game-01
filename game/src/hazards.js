@@ -57,12 +57,25 @@ export function spawnCallout(state, x, y, text, color = '#ffe57a') {
 function awardCloseCall(state, audio, x, y) {
   state.combo += 1;
   state.stats.closeCalls += 1;
-  const bonus = GAME_CONFIG.closeCallBonus + Math.min(3, state.combo - 1) * 50;
+  const bonus = GAME_CONFIG.closeCallBonus * Math.min(4, state.combo);
   state.score += bonus;
   state.hitStopTimer = 0.032;
   audio.playCloseCallChime();
-  spawnFeatherBurst(state, x, y, 5);
-  spawnCallout(state, x, y - 54, `CLOSE CALL! +${bonus}`, '#ffe46b');
+  spawnFeatherBurst(state, x, y, 6);
+  state.particles.push({
+    kind: 'sparkring',
+    x,
+    y,
+    vx: 0,
+    vy: 0,
+    rot: 0,
+    vrot: 4,
+    size: 46,
+    color: '#ffe878',
+    life: 0.42,
+    maxLife: 0.42,
+  });
+  spawnCallout(state, x, y - 56, `CLOSE SHAVE! x${state.combo} +${bonus}`, '#ffe46b');
 }
 
 export function updateHazardsAndCollisions(state, audio, dt) {
@@ -83,43 +96,52 @@ export function updateHazardsAndCollisions(state, audio, dt) {
     const norm = oven.phase / oven.cycleDuration;
 
     const prevState = oven.state;
-    if (norm < 0.34) {
+    if (norm < 0.32) {
       oven.state = 'idle';
       oven.flameIntensity = 0.14;
-    } else if (norm < 0.56) {
+      oven.sideJetActive = false;
+    } else if (norm < 0.54) {
       oven.state = 'warning';
       oven.flameIntensity = 0.45 + Math.sin(norm * 55) * 0.15;
+      oven.sideJetActive = false;
     } else {
       oven.state = 'blazing';
-      const peak = Math.sin(((norm - 0.56) / 0.44) * Math.PI);
-      oven.flameIntensity = 0.65 + peak * 0.6;
-      if (prevState !== 'blazing' && Math.abs(oven.x - t.x) < 420) {
+      const peak = Math.sin(((norm - 0.54) / 0.46) * Math.PI);
+      oven.flameIntensity = 0.68 + peak * 0.62;
+      oven.sideJetActive = oven.kind === 'roaster' && peak > 0.35;
+      if (prevState !== 'blazing' && Math.abs(oven.x - t.x) < 440) {
         audio.playOvenBurst();
       }
-      if (Math.random() < 0.45) {
+      if (Math.random() < 0.5) {
         spawnEmberParticle(state, oven.x + oven.width * 0.5, GAME_CONFIG.groundY - oven.height - 20);
       }
     }
 
-    // Flame jet collision & close-call check
+    // Flame jet collision (top chimney + roaster front fire-jet) & close-shave detection
     const flameCenterX = oven.x + oven.width * 0.5;
     const flameHalfW = oven.width * 0.34;
-    const flameTopY = GAME_CONFIG.groundY - oven.height - (oven.state === 'blazing' ? 142 * oven.flameIntensity : 20);
+    const flameTopY = GAME_CONFIG.groundY - oven.height - (oven.state === 'blazing' ? 148 * oven.flameIntensity : 20);
 
     if (oven.state === 'blazing' && !t.hidden) {
-      const hitFlame =
+      const hitTopFlame =
         tx + tr > flameCenterX - flameHalfW &&
         tx - tr < flameCenterX + flameHalfW &&
         ty + tr > flameTopY &&
         ty - tr < GAME_CONFIG.groundY;
+      const hitSideJet =
+        oven.sideJetActive &&
+        tx + tr > oven.x - 115 &&
+        tx - tr < oven.x &&
+        ty + tr > GAME_CONFIG.groundY - 72 &&
+        ty - tr < GAME_CONFIG.groundY - 26;
 
-      if (hitFlame) {
-        damageTurkey(state, audio, 'SINGED BY OVEN!', (x, y, n) => spawnFeatherBurst(state, x, y, n), (x, y, txt, c) => spawnCallout(state, x, y, txt, c));
+      if (hitTopFlame || hitSideJet) {
+        damageTurkey(state, audio, 'SINGED BY 425°F OVEN!', (x, y, n) => spawnFeatherBurst(state, x, y, n), (x, y, txt, c) => spawnCallout(state, x, y, txt, c));
       } else if (
         !oven.closeCallAwarded &&
-        Math.abs(tx - flameCenterX) < flameHalfW + 26 &&
+        Math.abs(tx - flameCenterX) < flameHalfW + 32 &&
         ty < flameTopY &&
-        flameTopY - (ty + tr) < GAME_CONFIG.closeCallPadding + 28
+        flameTopY - (ty + tr) < GAME_CONFIG.closeCallPadding + 32
       ) {
         oven.closeCallAwarded = true;
         awardCloseCall(state, audio, tx, ty - 28);

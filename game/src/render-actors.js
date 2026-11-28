@@ -130,79 +130,164 @@ export function drawHideCover(ctx, cov, camX, textures, isTurkeyInside) {
   ctx.restore();
 }
 
+export function drawElevatedPlatform(ctx, plat, camX) {
+  const sx = plat.x - camX;
+  const G = GAME_CONFIG.groundY;
+  if (sx + plat.width < -140 || sx > GAME_CONFIG.width + 140) return;
+
+  ctx.save();
+  // Sturdy wooden legs down to floor
+  ctx.fillStyle = '#5c3118';
+  ctx.strokeStyle = PALETTE.ink;
+  ctx.lineWidth = 3.5;
+  const legH = G - plat.y - 12;
+  ctx.fillRect(sx + 14, plat.y + 14, 14, legH);
+  ctx.strokeRect(sx + 14, plat.y + 14, 14, legH);
+  ctx.fillRect(sx + plat.width - 28, plat.y + 14, 14, legH);
+  ctx.strokeRect(sx + plat.width - 28, plat.y + 14, 14, legH);
+
+  // Thick sunlit oak butcher-block / barn loft deck
+  const topGrad = ctx.createLinearGradient(sx, plat.y, sx, plat.y + 24);
+  topGrad.addColorStop(0, '#e3ad68');
+  topGrad.addColorStop(0.55, '#b87638');
+  topGrad.addColorStop(1, '#7a451d');
+  ctx.fillStyle = topGrad;
+  ctx.beginPath();
+  ctx.roundRect(sx - 6, plat.y, plat.width + 12, 24, 6);
+  ctx.fill();
+  ctx.stroke();
+
+  // Butcher-block woodgrain seams
+  ctx.strokeStyle = 'rgba(54, 24, 10, 0.32)';
+  ctx.lineWidth = 2;
+  for (let gx = sx + 20; gx < sx + plat.width - 10; gx += 26) {
+    ctx.beginPath();
+    ctx.moveTo(gx, plat.y + 2);
+    ctx.lineTo(gx, plat.y + 22);
+    ctx.stroke();
+  }
+
+  // Simmering copper pot on kitchen butcher-block corner
+  if (plat.kind === 'counter') {
+    const px = sx + plat.width - 34;
+    ctx.fillStyle = '#c86a2a';
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(px - 18, plat.y - 28, 36, 28, [4, 4, 9, 9]);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#ffd573';
+    ctx.beginPath();
+    ctx.ellipse(px, plat.y - 28, 18, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 export function drawBlazingOven(ctx, oven, camX, time) {
   const sx = oven.x - camX;
   const G = GAME_CONFIG.groundY;
-  if (sx + oven.width < -160 || sx > GAME_CONFIG.width + 160) return;
+  if (sx + oven.width < -220 || sx > GAME_CONFIG.width + 200) return;
 
   const cx = sx + oven.width * 0.5;
   const topY = G - oven.height;
 
   ctx.save();
 
-  // Dynamic fiery volumetric glow pool illuminating floor & nearby scene!
-  const glowRadius = oven.state === 'blazing' ? 235 : oven.state === 'warning' ? 145 : 85;
-  const glowAlpha = oven.state === 'blazing' ? 0.55 : oven.state === 'warning' ? 0.34 : 0.16;
+  // Intense fiery volumetric glow pool illuminating surrounding kitchen tiles & wall!
+  const glowRadius = oven.state === 'blazing' ? 270 : oven.state === 'warning' ? 160 : 95;
+  const glowAlpha = oven.state === 'blazing' ? 0.62 : oven.state === 'warning' ? 0.36 : 0.16;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  const rad = ctx.createRadialGradient(cx, topY + 20, 14, cx, topY + 20, glowRadius);
-  rad.addColorStop(0, `rgba(255, 196, 72, ${glowAlpha})`);
-  rad.addColorStop(0.45, `rgba(255, 102, 24, ${glowAlpha * 0.62})`);
-  rad.addColorStop(1, 'rgba(255, 64, 12, 0)');
+  const rad = ctx.createRadialGradient(cx, topY + 18, 16, cx, topY + 18, glowRadius);
+  rad.addColorStop(0, `rgba(255, 206, 84, ${glowAlpha})`);
+  rad.addColorStop(0.45, `rgba(255, 98, 22, ${glowAlpha * 0.65})`);
+  rad.addColorStop(1, 'rgba(255, 52, 10, 0)');
   ctx.fillStyle = rad;
   ctx.beginPath();
-  ctx.arc(cx, topY + 20, glowRadius, 0, Math.PI * 2);
+  ctx.arc(cx, topY + 18, glowRadius, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
-  // Roaring multi-layered flame column rising out of open oven top!
-  if (oven.state === 'blazing' || oven.state === 'warning') {
-    const flameH = oven.state === 'blazing' ? 146 * oven.flameIntensity : 48 * oven.flameIntensity;
-    const flick = Math.sin(time * 24 + oven.x * 0.1) * 9;
-
-    // Outer crimson-orange tongues
+  // Horizontal side hearth fire-jet shooting left from open 425°F roaster door!
+  if (oven.sideJetActive && oven.state === 'blazing') {
+    const jy = G - 48;
+    const jLen = 118 + Math.sin(time * 28) * 12;
     ctx.fillStyle = '#e83d17';
     ctx.strokeStyle = PALETTE.ink;
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(cx - oven.width * 0.36, topY + 4);
-    ctx.quadraticCurveTo(cx - oven.width * 0.42, topY - flameH * 0.55, cx - 18 + flick * 0.5, topY - flameH * 0.88);
-    ctx.quadraticCurveTo(cx - 4, topY - flameH * 0.62, cx + flick * 0.4, topY - flameH * 1.08);
-    ctx.quadraticCurveTo(cx + 18, topY - flameH * 0.65, cx + 26 - flick * 0.5, topY - flameH * 0.85);
-    ctx.quadraticCurveTo(cx + oven.width * 0.42, topY - flameH * 0.48, cx + oven.width * 0.36, topY + 4);
+    ctx.moveTo(sx + 6, jy - 20);
+    ctx.quadraticCurveTo(sx - jLen * 0.55, jy - 26, sx - jLen, jy);
+    ctx.quadraticCurveTo(sx - jLen * 0.55, jy + 26, sx + 6, jy + 20);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
 
-    // Mid bright amber flame
-    ctx.fillStyle = '#ff981f';
+    ctx.fillStyle = '#ffaa24';
     ctx.beginPath();
-    ctx.moveTo(cx - oven.width * 0.25, topY + 4);
-    ctx.quadraticCurveTo(cx - 20, topY - flameH * 0.55, cx - 4 + flick * 0.3, topY - flameH * 0.82);
-    ctx.quadraticCurveTo(cx + 22, topY - flameH * 0.52, cx + oven.width * 0.25, topY + 4);
+    ctx.moveTo(sx + 4, jy - 12);
+    ctx.quadraticCurveTo(sx - jLen * 0.45, jy - 15, sx - jLen * 0.78, jy);
+    ctx.quadraticCurveTo(sx - jLen * 0.45, jy + 15, sx + 4, jy + 12);
     ctx.closePath();
     ctx.fill();
 
-    // White-gold hot core
-    ctx.fillStyle = '#fff19c';
+    ctx.fillStyle = '#fff3a8';
+    ctx.beginPath();
+    ctx.moveTo(sx + 2, jy - 6);
+    ctx.quadraticCurveTo(sx - jLen * 0.3, jy, sx - jLen * 0.48, jy);
+    ctx.quadraticCurveTo(sx - jLen * 0.3, jy + 6, sx + 2, jy + 6);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Towering multi-layered vertical flame column rising out of open oven top!
+  if (oven.state === 'blazing' || oven.state === 'warning') {
+    const flameH = oven.state === 'blazing' ? 168 * oven.flameIntensity : 52 * oven.flameIntensity;
+    const flick = Math.sin(time * 24 + oven.x * 0.1) * 9;
+
+    ctx.fillStyle = '#e83d17';
+    ctx.strokeStyle = PALETTE.ink;
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(cx - oven.width * 0.38, topY + 4);
+    ctx.quadraticCurveTo(cx - oven.width * 0.44, topY - flameH * 0.55, cx - 18 + flick * 0.5, topY - flameH * 0.88);
+    ctx.quadraticCurveTo(cx - 4, topY - flameH * 0.62, cx + flick * 0.4, topY - flameH * 1.1);
+    ctx.quadraticCurveTo(cx + 18, topY - flameH * 0.65, cx + 26 - flick * 0.5, topY - flameH * 0.85);
+    ctx.quadraticCurveTo(cx + oven.width * 0.44, topY - flameH * 0.48, cx + oven.width * 0.38, topY + 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#ff981f';
+    ctx.beginPath();
+    ctx.moveTo(cx - oven.width * 0.26, topY + 4);
+    ctx.quadraticCurveTo(cx - 22, topY - flameH * 0.55, cx - 3 + flick * 0.3, topY - flameH * 0.86);
+    ctx.quadraticCurveTo(cx + 22, topY - flameH * 0.52, cx + oven.width * 0.26, topY + 4);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#fff5ad';
     ctx.beginPath();
     ctx.moveTo(cx - oven.width * 0.14, topY + 4);
-    ctx.quadraticCurveTo(cx, topY - flameH * 0.54, cx + oven.width * 0.14, topY + 4);
+    ctx.quadraticCurveTo(cx, topY - flameH * 0.58, cx + oven.width * 0.14, topY + 4);
     ctx.closePath();
     ctx.fill();
   }
 
   // Ground shadow
-  ctx.fillStyle = 'rgba(26, 12, 6, 0.4)';
+  ctx.fillStyle = 'rgba(20, 8, 4, 0.45)';
   ctx.beginPath();
   ctx.ellipse(cx, G + 7, oven.width * 0.56, 11, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Cast-iron roasting oven body
+  // Heavy cast-iron roasting oven body with brass stove knobs!
   const iron = ctx.createLinearGradient(sx, topY, sx + oven.width, topY);
-  iron.addColorStop(0, '#443d3f');
-  iron.addColorStop(0.5, '#2d2829');
-  iron.addColorStop(1, '#1d191a');
+  iron.addColorStop(0, '#4a3d3b');
+  iron.addColorStop(0.5, '#2d2424');
+  iron.addColorStop(1, '#1c1617');
   ctx.fillStyle = iron;
   ctx.strokeStyle = PALETTE.ink;
   ctx.lineWidth = 4;
@@ -211,29 +296,38 @@ export function drawBlazingOven(ctx, oven, camX, time) {
   ctx.fill();
   ctx.stroke();
 
-  // Heavy top grate lip
-  ctx.fillStyle = '#53494b';
+  // Top grate lip
+  ctx.fillStyle = '#5c4b47';
   ctx.fillRect(sx - 6, topY - 4, oven.width + 12, 14);
   ctx.strokeRect(sx - 6, topY - 4, oven.width + 12, 14);
 
-  // Brass temperature dial plate ("425°F") — instantly readable!
+  // 4 gleaming brass stove knobs + temp dial plate ("425°F")
+  ctx.fillStyle = '#e7b154';
+  for (let k = 0; k < 4; k++) {
+    const kx = sx + 16 + k * ((oven.width - 32) / 3);
+    ctx.beginPath();
+    ctx.arc(kx, topY + 20, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
   ctx.fillStyle = '#fff5dc';
-  ctx.strokeStyle = '#c88d32';
-  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#d49538';
+  ctx.lineWidth = 2.8;
   ctx.beginPath();
-  ctx.roundRect(cx - 34, topY + 18, 68, 26, 7);
+  ctx.roundRect(cx - 34, topY + 30, 68, 25, 7);
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = oven.state === 'blazing' ? '#c92316' : '#3a1f12';
-  ctx.font = 'bold 17px "Trebuchet MS", sans-serif';
+  ctx.font = '900 17px "Trebuchet MS", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(oven.tempLabel, cx, topY + 37);
+  ctx.fillText(oven.tempLabel, cx, topY + 48);
 
-  // Glowing oven firebox door with iron grate bars
-  const doorX = sx + 16;
-  const doorY = topY + 54;
-  const doorW = oven.width - 32;
-  const doorH = oven.height - 68;
+  // Glowing oven firebox door with iron grate & roasting pan silhouette inside!
+  const doorX = sx + 15;
+  const doorY = topY + 62;
+  const doorW = oven.width - 30;
+  const doorH = oven.height - 74;
   const fireGrad = ctx.createLinearGradient(doorX, doorY, doorX, doorY + doorH);
   fireGrad.addColorStop(0, oven.state === 'blazing' ? '#ff5514' : '#a82b12');
   fireGrad.addColorStop(0.65, '#ffae2b');
@@ -246,9 +340,13 @@ export function drawBlazingOven(ctx, oven, camX, time) {
   ctx.fill();
   ctx.stroke();
 
-  // Grate bars over firebox
-  ctx.strokeStyle = '#241c1a';
-  ctx.lineWidth = 3.5;
+  // Roasting rack inside glowing oven
+  ctx.strokeStyle = '#3a1d12';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(doorX + 8, doorY + doorH * 0.65);
+  ctx.lineTo(doorX + doorW - 8, doorY + doorH * 0.65);
+  ctx.stroke();
   for (let b = 1; b <= 3; b++) {
     const bx = doorX + (doorW * b) / 4;
     ctx.beginPath();
@@ -357,12 +455,23 @@ export function drawThrownKnife(ctx, knife, camX) {
   if (sx < -120 || sx > GAME_CONFIG.width + 120) return;
 
   ctx.save();
-  // Motion trail
-  ctx.strokeStyle = 'rgba(255, 245, 225, 0.5)';
-  ctx.lineWidth = 6;
+  // Crisp dashed trajectory telegraph line ahead of thrown carving knife!
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255, 118, 84, 0.58)';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([10, 8]);
+  ctx.beginPath();
+  ctx.moveTo(sx, sy);
+  ctx.lineTo(sx + knife.vx * 0.28, sy + knife.vy * 0.28);
+  ctx.stroke();
+  ctx.restore();
+
+  // Bright motion streak behind thrown knife
+  ctx.strokeStyle = 'rgba(255, 245, 225, 0.65)';
+  ctx.lineWidth = 7;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(sx - knife.vx * 0.09, sy - knife.vy * 0.09);
+  ctx.moveTo(sx - knife.vx * 0.11, sy - knife.vy * 0.11);
   ctx.lineTo(sx, sy);
   ctx.stroke();
 
@@ -796,16 +905,15 @@ export function drawFarmerCharacter(ctx, f, camX, stageIdx, time, scale = 1, ove
   ctx.lineTo(0, -42);
   ctx.stroke();
 
-  // Overalls or Chef's Butcher Apron
+  // Overalls or Chef's Butcher Apron (Stage 4 Kitchen: stageIdx === 3)
   ctx.strokeStyle = PALETTE.ink;
   ctx.lineWidth = 3.5;
-  if (stageIdx === 2) {
+  if (stageIdx === 3) {
     ctx.fillStyle = '#fff5e4';
     ctx.beginPath();
     ctx.roundRect(-22, -88, 44, 52, 8);
     ctx.fill();
     ctx.stroke();
-    // Red gravy smudge on apron
     ctx.fillStyle = 'rgba(196, 48, 32, 0.35)';
     ctx.beginPath();
     ctx.arc(8, -56, 8, 0, Math.PI * 2);
@@ -887,8 +995,8 @@ export function drawFarmerCharacter(ctx, f, camX, stageIdx, time, scale = 1, ove
   ctx.fill();
   ctx.stroke();
 
-  // Hat: Straw harvest hat (Farmyard/Barn) OR Tall White Chef Toque (Kitchen)!
-  if (stageIdx === 2) {
+  // Hat: Straw harvest hat (Farmyard/Barn/Pantry) OR Tall White Chef Toque (Stage 4 Kitchen)!
+  if (stageIdx === 3) {
     ctx.fillStyle = '#fff9ee';
     ctx.strokeStyle = PALETTE.ink;
     ctx.lineWidth = 3.5;
@@ -968,7 +1076,7 @@ export function drawFarmerCharacter(ctx, f, camX, stageIdx, time, scale = 1, ove
     const badgeText = isSlip ? 'SLIPPED!' : isCorner ? '!! CORNERING' : isSearch ? '? SEARCHING' : '! SPOTTED!';
     const badgeColor = isSlip ? '#3b8e4c' : isCorner ? '#b51e1e' : isSearch ? '#e08e1b' : '#d63220';
 
-    const pillY = sy - (stageIdx === 2 ? 204 : 196);
+    const pillY = sy - (stageIdx === 3 ? 204 : 196);
     ctx.fillStyle = badgeColor;
     ctx.strokeStyle = PALETTE.ink;
     ctx.lineWidth = 3;
@@ -1031,6 +1139,26 @@ export function drawParticlesAndCallouts(ctx, state) {
       ctx.ellipse(0, 0, p.size, p.size * 0.42, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+    } else if (p.kind === 'sparkring') {
+      // Dramatic golden comic starburst & near-miss impact ring!
+      ctx.strokeStyle = '#fff5bd';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffbc38';
+      ctx.lineWidth = 3;
+      for (let r = 0; r < 10; r++) {
+        const a = (r / 10) * Math.PI * 2 + p.rot;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * (p.size * 0.38), Math.sin(a) * (p.size * 0.38));
+        ctx.lineTo(Math.cos(a) * (p.size * 1.28), Math.sin(a) * (p.size * 1.28));
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(0, 0, 10, 0, Math.PI * 2);
+      ctx.fill();
     } else {
       ctx.fillStyle = p.color;
       ctx.beginPath();
@@ -1045,9 +1173,25 @@ export function drawParticlesAndCallouts(ctx, state) {
     const alpha = Math.max(0, Math.min(1, (c.life / c.maxLife) * 1.4));
     ctx.save();
     ctx.globalAlpha = alpha;
-    ctx.font = `900 ${Math.round(28 * c.scale)}px "Trebuchet MS", sans-serif`;
-    ctx.textAlign = 'center';
-    drawOutlinedText(ctx, c.text, sx, c.y, c.color, PALETTE.ink, 7);
+    if (c.banner) {
+      // Ornate crimson-and-gold storybook ribbon banner for dramatic Close Shave streaks!
+      ctx.font = '900 32px "Trebuchet MS", sans-serif';
+      const tw = ctx.measureText(c.text).width + 64;
+      const bw = Math.max(330, tw);
+      ctx.fillStyle = '#9e1e1c';
+      ctx.strokeStyle = '#f2c152';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(sx - bw * 0.5, c.y - 36, bw, 52, 16);
+      ctx.fill();
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      drawOutlinedText(ctx, c.text, sx, c.y + 1, c.color, PALETTE.ink, 6);
+    } else {
+      ctx.font = `900 ${Math.round(28 * c.scale)}px "Trebuchet MS", sans-serif`;
+      ctx.textAlign = 'center';
+      drawOutlinedText(ctx, c.text, sx, c.y, c.color, PALETTE.ink, 7);
+    }
     ctx.restore();
   }
   ctx.textAlign = 'left';
@@ -1059,6 +1203,11 @@ export function renderActors(ctx, state, textures) {
   // Slip traps on ground
   for (const trap of state.course.slipTraps) {
     drawSlipTrap(ctx, trap, camX);
+  }
+
+  // Elevated butcher-block counters & barn loft platforms
+  for (const plat of state.course.platforms) {
+    drawElevatedPlatform(ctx, plat, camX);
   }
 
   // Hurdles
@@ -1077,6 +1226,23 @@ export function renderActors(ctx, state, textures) {
   }
   for (const d of state.decoys) {
     drawCornCob(ctx, { x: d.x, y: d.y, collected: false, bobPhase: d.spin, golden: true }, camX);
+  }
+
+  // Turkey speed-lines when airborne/fluttering/dashing
+  if (!state.turkey.hidden && (!state.turkey.grounded || state.turkey.dashTimer > 0)) {
+    const tx = state.turkey.x - camX;
+    const ty = state.turkey.y - 32;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 240, 198, 0.55)';
+    ctx.lineWidth = 3.5;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.moveTo(tx - 54 - i * 16, ty - 14 + i * 15);
+      ctx.lineTo(tx - 98 - i * 14, ty - 14 + i * 15);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
 
   // Turkey behind cover if hidden (with Barnaby's bright peeking head visible right above the hay/barrel!)

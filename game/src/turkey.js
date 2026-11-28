@@ -153,12 +153,34 @@ export function updateTurkey(state, input, audio, dt, spawnFeatherBurst, spawnCa
     t.wingPhase += dt * 16;
   }
 
-  // Integrate position
+  // Integrate position + one-way elevated platform landing (butcher counters & barn lofts!)
+  const prevY = t.y;
   t.x += t.vx * dt;
   t.y += t.vy * dt;
 
+  let landed = false;
+  if (t.vy >= 0 && !input.isHideHeld()) {
+    for (const plat of state.course.platforms) {
+      if (t.x >= plat.x - 16 && t.x <= plat.x + plat.width + 16) {
+        if (prevY <= plat.y + 10 && t.y >= plat.y) {
+          if (!t.grounded && t.vy > 200) {
+            t.squashX = 1.2;
+            t.squashY = 0.8;
+          }
+          t.y = plat.y;
+          t.vy = 0;
+          t.grounded = true;
+          t.isFluttering = false;
+          t.flutterTimer = GAME_CONFIG.flutterMaxSeconds;
+          landed = true;
+          break;
+        }
+      }
+    }
+  }
+
   // Ground landing
-  if (t.y >= GAME_CONFIG.groundY) {
+  if (!landed && t.y >= GAME_CONFIG.groundY) {
     if (!t.grounded && t.vy > 220) {
       t.squashX = 1.24;
       t.squashY = 0.78;
@@ -168,6 +190,8 @@ export function updateTurkey(state, input, audio, dt, spawnFeatherBurst, spawnCa
     t.grounded = true;
     t.isFluttering = false;
     t.flutterTimer = GAME_CONFIG.flutterMaxSeconds;
+  } else if (!landed && t.y < GAME_CONFIG.groundY) {
+    t.grounded = false;
   }
 
   // Animation timers & squash recovery

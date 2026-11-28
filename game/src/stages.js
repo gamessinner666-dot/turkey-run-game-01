@@ -1,4 +1,4 @@
-// Deterministic seeded course generator for Farmyard, Red Barn, and Blazing Kitchen stages.
+// Deterministic seeded 4-stage course builder with elevated platforms, cover, dual-jet 425°F ovens, and carving knives.
 
 import { GAME_CONFIG, STAGE_DEFINITIONS } from './config.js';
 
@@ -10,232 +10,228 @@ export function createSeededRng(seed = 2026) {
   };
 }
 
-export function getStageForMeters(meters) {
-  if (meters < 300) return STAGE_DEFINITIONS[0];
-  if (meters < 600) return STAGE_DEFINITIONS[1];
-  return STAGE_DEFINITIONS[2];
-}
-
 export function getStageIndexForMeters(meters) {
   if (meters < 300) return 0;
   if (meters < 600) return 1;
-  return 2;
+  if (meters < 900) return 2;
+  return 3;
+}
+
+export function getStageForMeters(meters) {
+  return STAGE_DEFINITIONS[getStageIndexForMeters(meters)];
 }
 
 export function buildCourse(seed = 2026, mode = 'story') {
   const rng = createSeededRng(seed);
   const ppm = GAME_CONFIG.pixelsPerMeter;
-  const totalMeters = mode === 'endless' ? 2400 : GAME_CONFIG.storyGoalMeters;
+  const totalMeters = mode === 'endless' ? 2800 : GAME_CONFIG.storyGoalMeters;
   const goalX = totalMeters * ppm;
 
   const ovens = [];
   const pendulums = [];
   const covers = [];
+  const platforms = [];
   const hurdles = [];
   const slipTraps = [];
   const cornCobs = [];
-  const props = [];
 
-  let cursorX = 560;
+  let cursorX = 520;
   let patternIndex = 0;
 
-  while (cursorX < goalX - 520) {
+  while (cursorX < goalX - 480) {
     const meters = cursorX / ppm;
-    const stageIdx = mode === 'endless' ? Math.floor(meters / 300) % 3 : getStageIndexForMeters(meters);
+    const stageIdx = mode === 'endless' ? Math.floor(meters / 300) % 4 : getStageIndexForMeters(meters);
     const stageDef = STAGE_DEFINITIONS[stageIdx];
     const roll = (patternIndex + Math.floor(rng() * 3)) % 6;
     patternIndex++;
 
     if (roll === 0) {
-      // Hiding cover spot + corn trail over it + trailing slip trap
-      const coverKind = stageIdx === 0 ? 'hay' : stageIdx === 1 ? 'barrel' : 'table';
+      // Hiding cover + elevated platform bypass option + slip trap
+      const coverKind = stageIdx === 0 ? 'hay' : stageIdx <= 2 ? 'barrel' : 'table';
       covers.push({
         id: `cov_${covers.length}`,
         x: cursorX,
         width: coverKind === 'table' ? 128 : 108,
-        height: coverKind === 'table' ? 86 : 80,
+        height: coverKind === 'table' ? 86 : 82,
         kind: coverKind,
         stageIdx,
         usedForDodge: false,
       });
+      if (stageIdx >= 1) {
+        platforms.push({
+          id: `plat_${platforms.length}`,
+          x: cursorX + 150,
+          y: GAME_CONFIG.groundY - 122,
+          width: 158,
+          kind: stageIdx === 3 ? 'counter' : 'loft',
+          stageIdx,
+        });
+      }
       for (let i = 0; i < 3; i++) {
         cornCobs.push({
           id: `corn_${cornCobs.length}`,
-          x: cursorX + 18 + i * 42,
-          y: GAME_CONFIG.groundY - 118 - (i === 1 ? 24 : 0),
+          x: cursorX + 18 + i * 44,
+          y: GAME_CONFIG.groundY - 120 - (i === 1 ? 26 : 0),
           collected: false,
           bobPhase: rng() * Math.PI * 2,
-          golden: i === 1 && rng() > 0.55,
+          golden: i === 1 && rng() > 0.5,
         });
       }
       if (rng() > 0.35) {
         slipTraps.push({
           id: `slip_${slipTraps.length}`,
-          x: cursorX + 175,
-          width: 78,
-          kind: stageIdx === 2 ? 'butter' : 'cranberry',
+          x: cursorX + 185,
+          width: 80,
+          kind: stageIdx >= 2 ? 'butter' : 'cranberry',
           triggered: false,
         });
       }
-      cursorX += 340 + rng() * 90;
+      cursorX += 350 + rng() * 90;
     } else if (roll === 1 || roll === 4) {
-      // Blazing oven / smokehouse stove + high corn arc to reward vaulting & flutter
-      const ovenKind = stageIdx === 0 ? 'smokehouse' : stageIdx === 1 ? 'stove' : 'roaster';
-      const ovenWidth = ovenKind === 'roaster' ? 116 : 96;
-      const ovenHeight = ovenKind === 'roaster' ? 118 : 98;
+      // Blazing oven / smokehouse / dual-jet 425°F roaster + high corn arc
+      const ovenKind = stageIdx === 0 ? 'smokehouse' : stageIdx <= 2 ? 'stove' : 'roaster';
+      const ovenW = ovenKind === 'roaster' ? 124 : 100;
+      const ovenH = ovenKind === 'roaster' ? 128 : 102;
       ovens.push({
         id: `oven_${ovens.length}`,
         x: cursorX,
-        width: ovenWidth,
-        height: ovenHeight,
+        width: ovenW,
+        height: ovenH,
         kind: ovenKind,
         stageIdx,
         cycleDuration: stageDef.ovenCycle,
         phase: rng() * stageDef.ovenCycle,
         flameIntensity: 0,
+        sideJetActive: false,
         state: 'idle',
         closeCallAwarded: false,
-        tempLabel: stageIdx === 2 ? '425°F' : stageIdx === 1 ? '375°F' : '325°F',
+        tempLabel: stageIdx === 3 ? '425°F' : stageIdx === 2 ? '400°F' : stageIdx === 1 ? '375°F' : '325°F',
       });
       for (let i = 0; i < 4; i++) {
         const arc = Math.sin((i / 3) * Math.PI);
         cornCobs.push({
           id: `corn_${cornCobs.length}`,
-          x: cursorX - 30 + i * 56,
-          y: GAME_CONFIG.groundY - 140 - arc * 125,
+          x: cursorX - 28 + i * 58,
+          y: GAME_CONFIG.groundY - 148 - arc * 130,
           collected: false,
           bobPhase: rng() * Math.PI * 2,
           golden: i === 1 || i === 2,
         });
       }
-      cursorX += (stageIdx === 2 ? 320 : 370) + rng() * 110;
+      cursorX += (stageIdx === 3 ? 330 : 370) + rng() * 100;
     } else if (roll === 2) {
-      // Swinging pendulum carving knife (barn & kitchen) or wooden fence + knife combo in farmyard
-      if (stageIdx >= 1 || meters > 120) {
+      // Swinging pendulum carving knife + elevated butcher-block counter / loft
+      if (stageIdx >= 1 || meters > 110) {
         pendulums.push({
           id: `pend_${pendulums.length}`,
-          pivotX: cursorX + 60,
-          pivotY: stageIdx === 2 ? 196 : 216,
-          armLength: stageIdx === 2 ? 318 : 292,
-          maxAngle: stageIdx === 2 ? 0.78 : 0.68,
-          speed: stageIdx === 2 ? 2.65 : 2.15,
+          pivotX: cursorX + 70,
+          pivotY: stageIdx === 3 ? 136 : 162,
+          armLength: stageIdx === 3 ? 344 : 310,
+          maxAngle: stageIdx === 3 ? 0.78 : 0.68,
+          speed: stageIdx === 3 ? 2.65 : 2.15,
           phase: rng() * Math.PI * 2,
           angle: 0,
-          bladeX: cursorX + 60,
-          bladeY: 500,
+          bladeX: cursorX + 70,
+          bladeY: 480,
           closeCallAwarded: false,
           stageIdx,
         });
-        if (rng() > 0.35) {
-          covers.push({
-            id: `cov_${covers.length}`,
-            x: cursorX + 190,
-            width: 112,
-            height: 82,
-            kind: stageIdx === 2 ? 'table' : stageIdx === 1 ? 'barrel' : 'hay',
-            stageIdx,
-            usedForDodge: false,
-          });
-        }
-        cursorX += 380 + rng() * 90;
+        platforms.push({
+          id: `plat_${platforms.length}`,
+          x: cursorX + 190,
+          y: GAME_CONFIG.groundY - 116,
+          width: 156,
+          kind: stageIdx === 3 ? 'counter' : 'loft',
+          stageIdx,
+        });
+        cursorX += 390 + rng() * 90;
       } else {
         hurdles.push({
           id: `hurdle_${hurdles.length}`,
           x: cursorX,
-          width: 72,
+          width: 74,
           height: 62,
           kind: 'fence',
           stageIdx,
         });
-        for (let i = 0; i < 3; i++) {
-          cornCobs.push({
-            id: `corn_${cornCobs.length}`,
-            x: cursorX - 10 + i * 44,
-            y: GAME_CONFIG.groundY - 125 - (i === 1 ? 30 : 0),
-            collected: false,
-            bobPhase: rng() * Math.PI * 2,
-            golden: false,
-          });
-        }
         cursorX += 320 + rng() * 80;
       }
     } else if (roll === 3) {
-      // Climax gauntlet: Oven followed closely by swinging knife + tablecloth cover!
-      const ovenKind = stageIdx === 2 ? 'roaster' : stageIdx === 1 ? 'stove' : 'smokehouse';
+      // High-skill gauntlet: Elevated butcher counter between two ovens + swinging carving knife!
+      platforms.push({
+        id: `plat_${platforms.length}`,
+        x: cursorX + 128,
+        y: GAME_CONFIG.groundY - 122,
+        width: 164,
+        kind: stageIdx === 3 ? 'counter' : 'loft',
+        stageIdx,
+      });
       ovens.push({
         id: `oven_${ovens.length}`,
         x: cursorX,
-        width: stageIdx === 2 ? 116 : 96,
-        height: stageIdx === 2 ? 118 : 96,
-        kind: ovenKind,
+        width: stageIdx === 3 ? 120 : 100,
+        height: stageIdx === 3 ? 124 : 100,
+        kind: stageIdx === 3 ? 'roaster' : stageIdx >= 1 ? 'stove' : 'smokehouse',
         stageIdx,
         cycleDuration: stageDef.ovenCycle,
         phase: 0.9,
         flameIntensity: 0,
+        sideJetActive: false,
         state: 'idle',
         closeCallAwarded: false,
-        tempLabel: stageIdx === 2 ? '425°F' : stageIdx === 1 ? '375°F' : '325°F',
+        tempLabel: stageIdx === 3 ? '425°F' : stageIdx === 2 ? '400°F' : stageIdx === 1 ? '375°F' : '325°F',
       });
       pendulums.push({
         id: `pend_${pendulums.length}`,
-        pivotX: cursorX + 275,
-        pivotY: stageIdx === 2 ? 190 : 210,
-        armLength: stageIdx === 2 ? 320 : 296,
+        pivotX: cursorX + 340,
+        pivotY: stageIdx === 3 ? 136 : 162,
+        armLength: stageIdx === 3 ? 344 : 308,
         maxAngle: 0.74,
-        speed: stageIdx === 2 ? 2.55 : 2.1,
+        speed: stageIdx === 3 ? 2.55 : 2.1,
         phase: rng() * Math.PI * 2,
         angle: 0,
-        bladeX: cursorX + 275,
-        bladeY: 500,
+        bladeX: cursorX + 340,
+        bladeY: 480,
         closeCallAwarded: false,
         stageIdx,
       });
       cornCobs.push({
         id: `corn_${cornCobs.length}`,
-        x: cursorX + 58,
-        y: GAME_CONFIG.groundY - 255,
+        x: cursorX + 205,
+        y: GAME_CONFIG.groundY - 210,
         collected: false,
         bobPhase: 0.5,
         golden: true,
       });
-      cursorX += 490 + rng() * 90;
+      cursorX += 510 + rng() * 90;
     } else {
-      // Hurdle / pumpkin stack + slip trap
+      // Pumpkin / crate hurdle + slip trap + corn trail
       hurdles.push({
         id: `hurdle_${hurdles.length}`,
         x: cursorX,
         width: 78,
-        height: stageIdx === 2 ? 68 : 60,
-        kind: stageIdx === 2 ? 'stool' : stageIdx === 1 ? 'crate' : 'pumpkin',
+        height: stageIdx >= 2 ? 66 : 60,
+        kind: stageIdx >= 2 ? 'crate' : 'pumpkin',
         stageIdx,
       });
       slipTraps.push({
         id: `slip_${slipTraps.length}`,
-        x: cursorX + 145,
-        width: 80,
-        kind: stageIdx === 2 ? 'butter' : 'cranberry',
+        x: cursorX + 148,
+        width: 82,
+        kind: stageIdx >= 2 ? 'butter' : 'cranberry',
         triggered: false,
       });
       for (let i = 0; i < 3; i++) {
         cornCobs.push({
           id: `corn_${cornCobs.length}`,
           x: cursorX + 95 + i * 44,
-          y: GAME_CONFIG.groundY - 62,
+          y: GAME_CONFIG.groundY - 64,
           collected: false,
           bobPhase: rng() * Math.PI * 2,
           golden: false,
         });
       }
-      cursorX += 340 + rng() * 90;
-    }
-
-    // Background storybook props (pumpkins, signs, chalkboards)
-    if (rng() > 0.45) {
-      props.push({
-        x: cursorX - 110,
-        stageIdx,
-        kind: stageIdx === 0 ? 'sign_farm' : stageIdx === 1 ? 'lantern_post' : 'chalkboard',
-      });
+      cursorX += 340 + rng() * 85;
     }
   }
 
@@ -245,9 +241,9 @@ export function buildCourse(seed = 2026, mode = 'story') {
     ovens,
     pendulums,
     covers,
+    platforms,
     hurdles,
     slipTraps,
     cornCobs,
-    props,
   };
 }
